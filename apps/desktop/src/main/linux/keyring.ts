@@ -12,8 +12,10 @@ import type { VaultProtection } from '../../shared/app-info.js';
  */
 const KNOWN_TO_CHROMIUM = /kde|plasma|gnome|unity|xfce|cinnamon|deepin|pantheon|ukui|lxqt|mate|budgie/i;
 
-export function choosePasswordStore(app: Pick<App, 'commandLine'>, env: NodeJS.ProcessEnv = process.env): void {
+export function choosePasswordStore(app: Pick<App, 'commandLine'>, demo: boolean, env: NodeJS.ProcessEnv = process.env): void {
   if (process.platform !== 'linux' || app.commandLine.hasSwitch('password-store')) return;
+  // The demo has no sign-ins, and must not ask anyone to unlock a keyring for them.
+  if (demo) { app.commandLine.appendSwitch('password-store', 'basic'); return; }
   const desktop = `${env.XDG_CURRENT_DESKTOP ?? ''} ${env.DESKTOP_SESSION ?? ''}`;
   if (KNOWN_TO_CHROMIUM.test(desktop)) return;
   app.commandLine.appendSwitch('password-store', 'gnome-libsecret');

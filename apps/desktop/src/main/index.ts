@@ -54,7 +54,7 @@ import { resolveTheme, THEMES, windowChrome, type ThemePreference } from '../sha
 const DEMO = app.commandLine.hasSwitch('demo');
 /** Opened by the session rather than by a person: straight to the tray. */
 const HIDDEN = app.commandLine.hasSwitch('hidden');
-choosePasswordStore(app);
+choosePasswordStore(app, DEMO);
 if (process.platform === 'linux') app.commandLine.appendSwitch('class', WM_CLASS);
 
 const pinnedProfile = profileDirectory({

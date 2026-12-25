@@ -14,7 +14,7 @@ export function AboutPanel(): React.JSX.Element {
     <Panel>
       <PanelHeader title="About" icon="info" />
       <div className="panel-body stack" data-testid="about-panel">
-        {info?.vault.kind === 'file' ? (
+        {info?.vault.kind === 'file' && !info.demo ? (
           <Notice tone="warn" title="No keyring is running">
             Saved sign-ins are encrypted with a key kept in your profile folder. That keeps them out of backups and synced copies, but not from other programs you run.
             Start KWallet or GNOME Keyring and reopen Cratekeep, then sign in again to use it instead.
@@ -23,7 +23,7 @@ export function AboutPanel(): React.JSX.Element {
         <KeyValue rows={[
           { label: 'Version', value: info ? `Cratekeep ${info.version}${info.demo ? ' (demo)' : ''}` : '…' },
           { label: 'Runs on', value: info ? `Electron ${info.electron}, Chromium ${info.chromium}, ${info.platform}` : '…' },
-          { label: 'Sign-ins protected by', value: info === null ? '…' : info.vault.kind === 'keyring' ? info.vault.name : 'a key file in your profile' },
+          ...(info?.demo ? [] : [{ label: 'Sign-ins protected by', value: info === null ? '…' : info.vault.kind === 'keyring' ? info.vault.name : 'a key file in your profile' }]),
           { label: 'Your files', value: info ? <span className="inline"><span className="mono">{info.profile}</span><CopyButton value={info.profile} label="Copy the profile folder" /></span> : '…' }
         ]} />
         <p className="field-hint">
