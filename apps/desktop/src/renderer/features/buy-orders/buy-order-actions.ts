@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { CsfloatItemClass } from '@cslytics/catalogue';
-import type { BuyOrderBookRow, BuyOrderVenue } from '@cslytics/engine';
+import type { CsfloatItemClass } from '@cratekeep/catalogue';
+import type { BuyOrderBookRow, BuyOrderVenue } from '@cratekeep/engine';
 import type { IconName } from '../../components/Icon.js';
 import { formatAmount } from '../../lib/money.js';
 import { formatRelative, humanize, type Tone } from '../../lib/labels.js';
@@ -378,7 +378,7 @@ export function anyRowOpen(layout: RowLayout, keys: Iterable<string>): boolean {
  * leaves the default, hidden. A key of its own, so a window that remembered the rows as open under
  * the earlier layout starts from the new default rather than with every order unfolded.
  */
-const DETAILS_KEY = 'cslytics.buy-orders.details';
+const DETAILS_KEY = 'cratekeep.buy-orders.details';
 
 export function rememberedRowLayout(): RowLayout {
   try {

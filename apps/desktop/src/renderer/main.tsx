@@ -5,6 +5,7 @@ import { startAppearance } from './lib/appearance.js';
 import { startCurrency } from './lib/currency.js';
 import { startTime } from './lib/time.js';
 import './app.css';
+import './cratekeep.css';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Renderer root element is missing');

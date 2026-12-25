@@ -1,10 +1,10 @@
 {
-  "name": "@cslytics/market-data",
+  "name": "@cratekeep/market-data",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
   "dependencies": {
-    "@cslytics/ports": "workspace:*"
+    "@cratekeep/ports": "workspace:*"
   }
 }

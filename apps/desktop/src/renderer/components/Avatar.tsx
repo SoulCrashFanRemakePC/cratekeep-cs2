@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { cachedImageUrl } from '@cslytics/catalogue';
+import { cachedImageUrl } from '@cratekeep/catalogue';
 import type { ConnectionTone } from '../lib/connection.js';
 import { avatarHue, initials } from '../lib/labels.js';
 

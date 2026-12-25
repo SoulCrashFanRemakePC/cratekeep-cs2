@@ -1,13 +1,13 @@
 import {
   addSums, convert, currencyById, hourOf, pointOf, pointRefusal, rangeStart, sumInBase, unitPrice, valuationSeries, valuePositions,
-  type Converted, type FillEntry, type FxRates, type HistoryRange, type PointRefusal, type Position, type StoredPrice, type Valuation,
+  type Converted, type FillEntry, type FxRates, type HistoryRange, type NameStatus, type PointRefusal, type Position, type StoredBook, type StoredPrice, type Valuation,
   type ValuationHistory, type ValuationInput, type ValuedPosition, type WalletPart
-} from '@cslytics/market-data';
-import type { AccountHoldings, InventoryPositionRow, PositionsEnvelope } from '@cslytics/engine';
-import { CSFLOAT_CURRENCY, kindKey } from '@cslytics/ports';
+} from '@cratekeep/market-data';
+import type { AccountHoldings, InventoryPositionRow, PositionsEnvelope } from '@cratekeep/engine';
+import { CSFLOAT_CURRENCY, kindKey } from '@cratekeep/ports';
 import { baseCurrencyOf, type DesktopSettings, type EngineCommand } from '../../shared/api.js';
 import type {
-  AccountFigures, BaseSum, BookConverted, CurvesSource, ItemBook, ItemCurve, ItemHistory, ItemHolding, ItemPage, ItemVariants, ObservedByCurrency, ObservedFigure,
+  AccountFigures, BaseSum, BookConverted, ItemBook, ItemCurve, ItemHistory, ItemHolding, ItemPage, ItemVariants, ObservedByCurrency, ObservedFigure,
   ObservedKey, PortfolioValuation, PricesSource
 } from '../../shared/market.js';
 import type { CatalogueMediator, EnrichedRow } from '../catalogue/mediator.js';
@@ -192,33 +192,29 @@ export async function portfolioValuation(deps: PortfolioDeps, accountIds: readon
     return {
       base, settings: settings.currency, valuation: null, needsFilter: { groups: positions.groups, cap: positions.cap }, observed, observedInBase: inBase, wallet,
       total: { cents: null, complete: false, missingCurrencies: wallet.missingCurrencies }, accounts: accountFigures(holdings, null, base, fx),
-      status: deps.host.status(), fill: deps.host.fill(), valued: true, floatValued: true, observedIn: null, prices: null, curves: null
+      status: deps.host.status(), fill: deps.host.fill(), valued: true, observedIn: null, prices: null
     };
   }
 
   const rows = deps.catalogue.enrich(positions.rows).map(toPosition);
-  const { names, snapshotHeld, covered, snapshot, books, statuses } = pricesFor(deps, rows);
-  // CSlytics's Steam float curve for every skin, which the float value prices each unit by (plan D7);
-  // the market value never reads one. Only the copies already held are read here; the curve fill
-  // asks for the rest.
-  const skins = skinNames(rows);
-  const curves = deps.host.store.curves('steam', skins);
-  const valuation = valuePositions({ positions: rows, books, statuses, fx, base, curves, ...(snapshot ? { snapshot } : {}) });
+  const { names, source, snapshot, books, statuses } = pricesFor(deps, rows);
+  const valuation = valuePositions({ positions: rows, books, statuses, fx, base, ...(snapshot ? { snapshot } : {}) });
 
   // What the scheduler should keep fresh, heaviest first: a stack's value, as far as it is known.
+  // Steam is asked for nothing while another marketplace is what prices come from.
   const weights = new Map<string, number>();
   for (const row of valuation.positions) {
     if (row.name === null) continue;
     const cents = row.priced ? row.marketValue.native.cents : 0;
     weights.set(row.name, (weights.get(row.name) ?? 0) + cents);
   }
-  const held: FillEntry[] = names.map((name) => ({ name, weightCents: weights.get(name) ?? 0 }));
-  deps.host.hold(held, new Set(covered.keys()));
-  deps.host.curves.hold([...skins].sort((a, b) => (weights.get(b) ?? 0) - (weights.get(a) ?? 0)));
-  // Read after `hold`, so the progress and the gates describe the fills these figures are part of.
+  const held: FillEntry[] = source === 'steam' ? names.map((name) => ({ name, weightCents: weights.get(name) ?? 0 })) : [];
+  deps.host.hold(held);
+  // Read after `hold`, so the progress and the gates describe the fill these figures are part of.
   const status = deps.host.status();
-  const valued = deps.host.valued();
-  const floatValued = deps.host.curves.settled();
+  // A total is shown once nothing held is still waiting for its first price: a list that covers
+  // everything makes the page whole at once, and Steam's books then sharpen it.
+  const valued = deps.host.valued() || (valuation.unpricedUnitsByReason['no-book'] ?? 0) === 0;
 
   const total = totalInBase(wallet, valuation, base);
   const observedIn = newestBookCurrency(valuation);
@@ -236,26 +232,18 @@ export async function portfolioValuation(deps: PortfolioDeps, accountIds: readon
     }
   }
 
-  const prices: PricesSource | null = snapshotHeld === null || valuation.snapshot === null ? null : {
-    generatedAt: snapshotHeld.generatedAt, fetchedAt: snapshotHeld.fetchedAt, fxAsOf: snapshotHeld.fxAsOf,
-    coveredKinds: valuation.snapshot.kinds, bookKinds: valuation.snapshot.bookKinds
+  const prices: PricesSource | null = valuation.snapshot === null || valuation.snapshot.kinds === 0 ? null : {
+    source, fetchedAt: valuation.snapshot.generatedAt, fxAsOf: fx?.asOf ?? null, coveredKinds: valuation.snapshot.kinds, bookKinds: valuation.snapshot.bookKinds
   };
-
-  const curvesSource: CurvesSource = { ...valuation.curves, skins: skins.length, fill: deps.host.curves.status() };
 
   return {
     base, settings: settings.currency, valuation, needsFilter: null, observed, observedInBase: inBase, wallet, total,
-    accounts: accountFigures(holdings, valuation, base, fx), status, fill: deps.host.fill(), valued, floatValued, observedIn, prices, curves: curvesSource
+    accounts: accountFigures(holdings, valuation, base, fx), status, fill: deps.host.fill(), valued, observedIn, prices
   };
 }
 
 function defaultLog(message: string, detail?: unknown): void {
   console.warn(message, detail ?? '');
-}
-
-/** The skins among positions: a name the float curve could price, held with a float. */
-function skinNames(rows: readonly Position[]): string[] {
-  return [...new Set(rows.filter((row) => row.name !== null && row.unpriced === null && row.floats.length > 0).map((row) => row.name!))];
 }
 
 /**
@@ -264,7 +252,7 @@ function skinNames(rows: readonly Position[]): string[] {
  */
 export type RecordOutcome = { accountId: string; written: boolean; refusal: PointRefusal | null };
 
-/** The prices a set of positions was read with: CSlytics's snapshot, the books cached here, and each name's last answer. */
+/** The prices a set of positions was read with: a marketplace's list, Steam's books cached here, and each name's last answer. */
 export type PointPrices = Pick<ValuationInput, 'books' | 'statuses' | 'snapshot'>;
 
 /**
@@ -283,13 +271,10 @@ function walletParts(row: AccountHoldings): WalletPart[] {
 
 /**
  * The one writer of valuation points (valuation history plan D7, D8). It values one account alone,
- * from the prices it is handed and the curves already held here, asks `pointRefusal`, and writes the
+ * from the prices it is handed, asks `pointRefusal`, and writes the
  * point the valuation makes. It reads nothing from a network and replaces no held set, so the page
  * and the recorder can both call it.
- *
- * The float series is kept only when it is the float value (plan D9): the grant holds the curves
- * feature and every held skin has a curve record, a copy or a recorded absence. Without the feature
- * no curve is read at all, since a cached copy of one is still what the feature gates.
+ * 
  */
 export function recordAccountPoint(
   deps: Pick<PortfolioDeps, 'host'>,
@@ -298,13 +283,10 @@ export function recordAccountPoint(
   const { row, prices, fx, base, now } = input;
   const accountId = row.accountId;
   const own = input.positions.filter((position) => position.accountId === accountId);
-  const granted = deps.host.curves.status().state !== 'no-feature';
-  const curves = granted ? deps.host.store.curves('steam', skinNames(own)) : undefined;
   const valuation = valuePositions({
     positions: own, books: prices.books, fx, base,
     ...(prices.statuses ? { statuses: prices.statuses } : {}),
-    ...(prices.snapshot ? { snapshot: prices.snapshot } : {}),
-    ...(curves ? { curves } : {})
+    ...(prices.snapshot ? { snapshot: prices.snapshot } : {})
   });
   const wallets = walletParts(row);
   const refusal = pointRefusal({
@@ -314,7 +296,7 @@ export function recordAccountPoint(
     now
   });
   if (refusal !== null) return { accountId, written: false, refusal };
-  const point = pointOf({ accountId, now, valuation, wallets, float: granted && valuation.curves.notAsked.units === 0 });
+  const point = pointOf({ accountId, now, valuation, wallets, float: false });
   return { accountId, written: deps.host.store.putValuationPoint(point), refusal: null };
 }
 
@@ -327,8 +309,8 @@ const PORTFOLIO_READ_MAX = 32;
  *
  * From what main already holds and nothing else. It sends the engine three reads of its record
  * (`accounts.list`, `portfolio.read`, `inventory.positions`), none of which starts a walk or signs
- * an account in, and prices from the cache as the page does. It never asks Steam or CSlytics for a
- * price and never replaces the scheduler's or the curve fill's held set: a background writer that
+ * an account in, and prices from the cache as the page does. It never asks anyone for a
+ * price and never replaces the scheduler's held set: a background writer that
  * read Steam would spend the machine's order-book budget on a page nobody has open, and one that
  * held names would rewrite the open page's fill under it. An account the engine summarises no
  * positions for is `too-many-kinds`. One outcome per account, in the order the engine lists them.
@@ -382,18 +364,20 @@ export function portfolioHistory(deps: Pick<PortfolioDeps, 'host' | 'settings' |
 }
 
 /**
- * What a set of positions is priced from: CSlytics's snapshot first, for every name it covers
- * (portfolio prices plan D9), and Steam's own books cached here for the rest, which are the only
- * names the fill is then given. Read from the cache alone; nothing is fetched.
+ * What a set of positions is priced from. With Steam as the source, Steam's own books cached here
+ * come first and the Steam price Waxpeer publishes stands in for a name whose book has not been read;
+ * with a marketplace as the source, its list alone. Read from the cache; nothing is fetched.
  */
 function pricesFor(deps: PortfolioDeps, rows: readonly Position[]) {
   const names = [...new Set(rows.map((row) => row.name).filter((name): name is string => name !== null))];
-  const snapshotHeld = deps.host.usableSnapshot();
-  const covered = snapshotHeld === null ? new Map<string, StoredPrice>() : deps.host.store.prices('steam', names);
-  const snapshot = snapshotHeld === null ? undefined : { rows: covered, generatedAt: snapshotHeld.generatedAt };
-  const books = deps.host.store.books(names.filter((name) => !covered.has(name)));
-  const statuses = deps.host.store.statuses(names);
-  return { names, snapshotHeld, covered, snapshot, books, statuses };
+  const { source } = deps.settings().prices;
+  const books = source === 'steam' ? deps.host.store.books(names) : new Map<string, StoredBook>();
+  const statuses = source === 'steam' ? deps.host.store.statuses(names) : new Map<string, NameStatus>();
+  // A name Steam has said is no market item is not priced from somebody else's memory of it.
+  const listed = deps.host.listed(names.filter((name) => !books.has(name) && statuses.get(name)?.kind !== 'absent'), source);
+  const at = deps.host.listedAt(source);
+  const snapshot = listed.size === 0 || at === null ? undefined : { rows: listed as ReadonlyMap<string, StoredPrice>, generatedAt: at };
+  return { names, source, snapshot, books, statuses };
 }
 
 /**
@@ -491,7 +475,7 @@ export async function itemWatch(deps: PortfolioDeps, name: string, accountId?: s
   return { book, status, own: own !== null, converted: convertedOf(book, baseCurrencyOf(deps.settings()), deps.host.store.latestFx() ?? null) };
 }
 
-function convertedOf(book: import('@cslytics/market-data').StoredBook | null, base: string, fx: FxRates | null): BookConverted {
+function convertedOf(book: import('@cratekeep/market-data').StoredBook | null, base: string, fx: FxRates | null): BookConverted {
   const code = book ? currencyById(book.currency)?.code ?? null : null;
   const convertTo = (cents: number | null): Converted | null => (cents === null || code === null || code === base ? null : convert(cents, code, base, fx));
   const mid = book ? unitPrice(book) : null;

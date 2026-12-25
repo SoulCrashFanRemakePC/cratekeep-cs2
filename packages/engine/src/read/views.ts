@@ -1,4 +1,4 @@
-import type { AccountId } from '@cslytics/ports';
+import type { AccountId } from '@cratekeep/ports';
 import type { EngineDatabase, ItemRow } from '../db/database.js';
 import { admissionPolicy, commitmentCapCents, type BuyOrderAdmission } from '../kernel/context.js';
 import { steamListedSql } from '../db/commitment.js';
@@ -91,7 +91,7 @@ export type AccountHoldings = {
   /**
    * The least fee, and the least price a listing pays its seller, on the Steam wallet, in its
    * currency: Steam's `wallet_market_minimum` as the latest wallet read stated it. Null until a
-   * read has stated one; a fee preview then falls back on the fee table (`@cslytics/ports` `fees.ts`).
+   * read has stated one; a fee preview then falls back on the fee table (`@cratekeep/ports` `fees.ts`).
    */
   walletMinimumCents: number | null;
   /**

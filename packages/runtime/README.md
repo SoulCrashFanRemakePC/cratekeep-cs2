@@ -1,4 +1,4 @@
-# `@cslytics/runtime`
+# `@cratekeep/runtime`
 
 What a process that drives the engine needs beside the engine: the command schema, the dispatch
 table that answers it, the record opener and the single-writer lock. The desktop's utility process
@@ -6,9 +6,9 @@ is one composition of ports plus this package, and the test harness is another.
 
 | Entry | Exports | Imports |
 |---|---|---|
-| `@cslytics/runtime` | `createRuntimeDispatch`, `openTradingRecord`, `RuntimeClock`, the lock, the schema | `@cslytics/engine`, `@cslytics/ports`, `zod` |
-| `@cslytics/runtime/api` | `runtimeCommandSchema`, `RuntimeCommand`, `changeNotificationSchema`, `RUNTIME_COMMAND_TYPES`, the filter schemas | `zod` only, so a window or a thin client can bundle it without the engine |
-| `@cslytics/runtime/lock` | `acquireRuntimeLock`, `releaseRuntimeLock`, `reapRuntimeLock`, `reapRuntimeLockWhenGone` | `node:fs` only, so a supervisor can reap a dead runtime's lock without loading `node:sqlite` |
+| `@cratekeep/runtime` | `createRuntimeDispatch`, `openTradingRecord`, `RuntimeClock`, the lock, the schema | `@cratekeep/engine`, `@cratekeep/ports`, `zod` |
+| `@cratekeep/runtime/api` | `runtimeCommandSchema`, `RuntimeCommand`, `changeNotificationSchema`, `RUNTIME_COMMAND_TYPES`, the filter schemas | `zod` only, so a window or a thin client can bundle it without the engine |
+| `@cratekeep/runtime/lock` | `acquireRuntimeLock`, `releaseRuntimeLock`, `reapRuntimeLock`, `reapRuntimeLockWhenGone` | `node:fs` only, so a supervisor can reap a dead runtime's lock without loading `node:sqlite` |
 
 ## The one dispatch table
 

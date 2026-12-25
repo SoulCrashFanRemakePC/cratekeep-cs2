@@ -1,8 +1,8 @@
-# `@cslytics/engine`
+# `@cratekeep/engine`
 
 Desired state, observation, convergence, and the only code in the repository that writes SQLite.
 
-Imports `@cslytics/ports` and platform libraries. **Never** an adapter, an Oracle, `tools/` or
+Imports `@cratekeep/ports` and platform libraries. **Never** an adapter, an Oracle, `tools/` or
 `tests/` — [../README.md](../README.md) explains why that boundary carries the weight it does.
 
 ## The folders are levels

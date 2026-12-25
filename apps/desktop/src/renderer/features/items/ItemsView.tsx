@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { StoredBook } from '@cslytics/market-data';
+import type { StoredBook } from '@cratekeep/market-data';
 import type { ItemHistory, ItemPage, ItemVariants } from '../../../shared/market.js';
 import { Button, Empty, Panel, Segmented, Skeleton, Thumbnail } from '../../components/ui.js';
 import { browseChips, type FilterChip } from '../../components/filter-grammar.js';
@@ -11,6 +11,7 @@ import { recentItems, rememberItem, type RecentItem } from '../../lib/recent-ite
 import { scrollParent } from '../../lib/scroll.js';
 import { CollectionSkins, CollectionTiles, useCollections } from './CollectionPanels.js';
 import { ItemBrowse, SkinTile } from './ItemBrowse.js';
+import { ComparePanel } from '../market/ComparePanel.js';
 import { BookPanel, CurvePanel, HistoryPanel, Quote, useBookChanges, type Loaded } from './ItemPanels.js';
 import { CsfloatBookPanel, CsfloatHistoryPanel, CsfloatQuote, useCsfloatBook, useCsfloatSales, type CsfloatReach } from './CsfloatPanels.js';
 import { ItemSearch } from './ItemSearch.js';
@@ -321,7 +322,7 @@ function ItemDetail({ name, accountIds, onOpen, staged, market, onMarket, csfloa
         <div className="items-grid" data-venue="steam">
           <HistoryPanel history={history} page={page} />
           <BookPanel page={page} changes={changes} />
-          <CurvePanel name={name} variants={variants} venue="steam" staged={staged} />
+          <ComparePanel name={name} />
         </div>
       ) : (
         <div className="items-grid" data-venue="csfloat">

@@ -1,4 +1,4 @@
-import type { ClockPort } from '@cslytics/ports';
+import type { ClockPort } from '@cratekeep/ports';
 import type { MarketDataSource } from './source.js';
 import type { MarketDataStore } from './store.js';
 

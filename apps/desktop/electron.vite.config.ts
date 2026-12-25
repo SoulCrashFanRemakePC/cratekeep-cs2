@@ -9,19 +9,19 @@ const { version } = JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as
 
 export default defineConfig({
   main: {
-    define: { __CSLYTICS_DESKTOP_VERSION__: JSON.stringify(version) },
+    define: { __CRATEKEEP_VERSION__: JSON.stringify(version) },
     plugins: [
       externalizeDepsPlugin({
         // These packages export TypeScript source within this workspace. Bundle
         // them so the production utility process never depends on a TS loader.
         exclude: [
-          '@cslytics/adapters-csfloat',
-          '@cslytics/adapters-steam',
-          '@cslytics/catalogue',
-          '@cslytics/cslytics-account',
-          '@cslytics/engine',
-          '@cslytics/market-data',
-          '@cslytics/ports'
+          '@cratekeep/adapters-csfloat',
+          '@cratekeep/adapters-steam',
+          '@cratekeep/catalogue',
+          '@cratekeep/demo-steam',
+          '@cratekeep/engine',
+          '@cratekeep/market-data',
+          '@cratekeep/ports'
         ]
       })
     ],
@@ -69,10 +69,10 @@ export default defineConfig({
         // those pure modules. Aliasing here rather than at each import keeps the rule in one place:
         // whatever a component writes, the renderer gets the browser-safe half, and `check:deps`
         // refuses a name that half does not export before the build has to.
-        '@cslytics/catalogue': resolve('../../packages/catalogue/src/browser.ts'),
+        '@cratekeep/catalogue': resolve('../../packages/catalogue/src/browser.ts'),
         // The same split for market data: the window formats figures with the currency table and
         // never opens the cache or fetches a book, so it gets the pure half only.
-        '@cslytics/market-data': resolve('../../packages/market-data/src/browser.ts')
+        '@cratekeep/market-data': resolve('../../packages/market-data/src/browser.ts')
       }
     },
     plugins: [react()]

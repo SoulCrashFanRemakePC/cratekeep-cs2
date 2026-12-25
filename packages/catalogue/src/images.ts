@@ -42,22 +42,15 @@ export const STEAM_CDN_HOST = 'cdn.steamstatic.com';
 export const AVATAR_IMAGE_HOST = 'avatars.steamstatic.com';
 
 /**
- * Where a collection's emblem is read from: the catalogue's own host.
+ * Where a collection's emblem is read from.
  *
  * Steam serves the emblems of about a quarter of the collections. The rest ship only inside the
- * game's files, so the catalogue keeps a copy of every emblem and names it as the collection's
- * `icon`: one file to a picture, named for the SHA-256 of its bytes, a PNG or an SVG. On the
- * corpus measured 2026-11-24 that is all 110 collections, 14 of them vector drawings, which is
- * how the game has drawn every emblem since late 2024.
- *
- * The host serves the whole catalogue, so the path is the allowlist: that one folder and a name
- * of that one shape, and nothing beside it. The name is derived from the picture, as an economy
- * hash is, so a stored emblem is never stale: one that is redrawn is another name in a later
- * catalogue. And the host is the one item names already come from (`CATALOGUE_HOST` in
- * `source.ts`), so an emblem adds no host to the ones this app talks to.
+ * game's files, and the open dataset item names come from links to a public mirror of those files
+ * on GitHub. The host serves anyone's repository, so the path is the allowlist: that one repository's
+ * folder of set icons and a plain file name, and nothing beside it.
  */
-export const EMBLEM_HOST = 'api.cslytics.com';
-const EMBLEM_PATH = /^\/free\/v1\/catalogue\/emblems\/[0-9a-f]{64}\.(png|svg)$/;
+export const EMBLEM_HOST = 'raw.githubusercontent.com';
+const EMBLEM_PATH = /^\/ByMykel\/counter-strike-image-tracker\/(?:refs\/heads\/)?main\/static\/panorama\/images\/econ\/set_icons\/[A-Za-z0-9_-]+\.(png|svg)$/;
 
 /** Every host a picture may be fetched from. `check:assets` keeps each of them out of the window's own policy. */
 export const IMAGE_HOSTS: readonly string[] = [ECON_IMAGE_HOST, STEAM_CDN_HOST, AVATAR_IMAGE_HOST, EMBLEM_HOST];

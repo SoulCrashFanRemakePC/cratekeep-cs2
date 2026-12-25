@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { MarketplaceStatus } from '@cslytics/engine';
+import type { MarketplaceStatus } from '@cratekeep/engine';
 import { engine } from '../../lib/engine.js';
 import { Icon, type IconName } from '../../components/Icon.js';
 import { Badge, Button, IconButton, Metric, Notice, Panel, PanelHeader, ProgressBar, Switch } from '../../components/ui.js';
@@ -23,7 +23,7 @@ import { STANDING_SCALE, feeRate, pendingCounts, readinessRows, standingView, st
  * behind — a stall still away — is what the person has to undo, and a band that faded on its own
  * would take the reminder with it. The dismissal is this computer's, so it lives in localStorage.
  */
-const DISMISSED_KEY = 'cslytics.settings.dismissed-suspension';
+const DISMISSED_KEY = 'cratekeep.settings.dismissed-suspension';
 
 function dismissedUntil(accountId: string): string | null {
   try { return localStorage.getItem(`${DISMISSED_KEY}:${accountId}`); } catch { return null; }

@@ -1,21 +1,18 @@
-import { createHash } from 'node:crypto';
-import { parseCurve, parseFxRates, parseOrderBook, parsePriceHistory, parsePriceSnapshot } from './parse.js';
-import type { CurveDoc, FxRates, OrderBook, Parsed, PriceHistory, PriceSnapshot } from './types.js';
+import { FEEDS, FEED_HOSTS, type FeedId } from './venues.js';
+import { parseFxRates, parseOrderBook, parsePriceHistory } from './parse.js';
+import type { FxRates, OrderBook, Parsed, PriceHistory } from './types.js';
 
 /**
  * Where market data comes from, behind one seam.
  *
- * `HttpMarketDataSource` reads Steam's anonymous order book and price series, CSlytics's FX rates,
- * and, for a signed-in desktop, CSlytics's hourly price snapshot and float curves. `OracleMarketDataSource` is its
- * deterministic twin for offline journeys. The snapshot is the paid-side source plan D1 reserved a
- * seat for; nothing above this file changes for it but the valuation's input.
+ * `HttpMarketDataSource` reads Steam's anonymous order book and price series, the marketplaces'
+ * public price lists and a public table of exchange rates. `OracleMarketDataSource` is its
+ * deterministic twin for the demo and for tests.
  *
- * Every anonymous request leaves **without cookies** and with the desktop's own User-Agent (plan
- * D4). A cookie-bearing request changes the fingerprint rules on legacy endpoints and leaves the
- * currency of the answer an unknown, so the fetch this class is given must be a plain one, never
- * an Electron session's. The snapshot and the curves are the requests that carry a credential,
- * a bearer token, and they leave through a fetch of their own (`memberFetch`), so the free path is
- * not widened by them (portfolio prices plan D11). The two hosts are compiled in and anything else is refused.
+ * Every request leaves **without cookies** and with the desktop's own User-Agent. A cookie-bearing
+ * request changes the rules on Steam's older endpoints and leaves the currency of the answer an
+ * unknown, so the fetch this class is given must be a plain one, never an Electron session's. The
+ * hosts are compiled in and anything else is refused.
  */
 
 export type FetchResponseLike = { status: number; headers: { get(name: string): string | null }; text(): Promise<string> };
@@ -30,35 +27,19 @@ export type Answer<T> = {
   etag: string | null;
 };
 
-/** The snapshot's answer carries the server's own wait on a 429, which the refresher honours (plan D10). */
-export type PricesAnswer = Answer<PriceSnapshot> & { retryAfterSeconds: number | null };
-
-/** A curve's answer: `status` 304 is the copy held, still current; a 429 carries the server's wait. */
-export type CurveAnswer = Answer<CurveDoc> & { retryAfterSeconds: number | null };
-
-/** What the snapshot request carries: the token, and the ETag of the copy held so an unchanged hour is a 304. */
-export type PricesRequest = { bearer: string; etag: string | null };
-
 export interface MarketDataSource {
   book(name: string): Promise<Answer<OrderBook>>;
   history(name: string): Promise<Answer<PriceHistory>>;
-  /**
-   * A float curve, behind the sign-in (pricing behind sign-in plan §5.1): a 401 or 403 is the gate's
-   * to act on, a 404 an uncovered name, and a 304 the copy whose `etag` was sent, unchanged.
-   */
-  curve(venue: 'csfloat' | 'steam', name: string, bearer: string, etag?: string | null): Promise<CurveAnswer>;
   fx(): Promise<Answer<FxRates>>;
-  /** The hourly snapshot; `status` 304 is the copy held, and a 401 or 403 is the gate's to act on. */
-  prices(request: PricesRequest): Promise<PricesAnswer>;
+  /** One marketplace document, parsed as JSON and nothing more: `venues.ts` reads it. */
+  feed(id: FeedId): Promise<Answer<unknown>>;
 }
 
 export const STEAM_MARKET_HOST = 'steamcommunity.com';
-export const CSLYTICS_HOST = 'api.cslytics.com';
-const FREE_BASE = `https://${CSLYTICS_HOST}/free/v1`;
-export const FX_RATES_URL = `${FREE_BASE}/fx-rates.json`;
-/** The member namespace, behind a CSlytics sign-in (CSlytics account sign-in plan §5). */
-export const MEMBER_BASE = `https://${CSLYTICS_HOST}/member/v1`;
-export const STEAM_PRICES_URL = `${MEMBER_BASE}/steam/prices.json`;
+/** Exchange rates by ExchangeRate-API's open access endpoint, which asks to be credited where rates are shown. */
+export const FX_HOST = 'open.er-api.com';
+export const FX_RATES_URL = `https://${FX_HOST}/v6/latest/USD`;
+export const MARKET_DATA_HOSTS: ReadonlySet<string> = new Set([STEAM_MARKET_HOST, FX_HOST, ...FEED_HOSTS]);
 
 /** `/market/orderbook?q=Load&qp=[730,"<name>"]` (`steamcommunity.market.orderbook`). */
 export function orderBookUrl(name: string): string {
@@ -70,72 +51,38 @@ export function priceHistoryUrl(name: string): string {
   return `https://${STEAM_MARKET_HOST}/market/actions?q=QueryPriceHistory&qp=${encodeURIComponent(JSON.stringify([730, name]))}`;
 }
 
-/** The CDN keys a curve by the SHA-256 of the exact UTF-8 name; case, spacing and wear suffix all count. */
-export function curveNameHash(name: string): string {
-  return createHash('sha256').update(name, 'utf8').digest('hex');
-}
-
-export function curveUrl(venue: 'csfloat' | 'steam', name: string): string {
-  return `${MEMBER_BASE}/${venue}/curves/${curveNameHash(name)}.json`;
-}
-
 export class HttpMarketDataSource implements MarketDataSource {
-  /**
-   * `memberFetch` carries the bearer token to the member namespace and nothing else; without one
-   * the snapshot goes out through the plain fetch, which a test or a tool may want, and which main
-   * never does.
-   */
-  constructor(
-    private readonly fetchImpl: FetchLike,
-    private readonly options: { userAgent: string; timeoutMs?: number; memberFetch?: FetchLike }
-  ) {}
+  constructor(private readonly fetchImpl: FetchLike, private readonly options: { userAgent: string; timeoutMs?: number }) {}
 
   book(name: string): Promise<Answer<OrderBook>> {
-    return this.get(orderBookUrl(name), (status, body, etag) => parseOrderBook(status, body, etag));
+    return this.read(orderBookUrl(name), (status, body, etag) => parseOrderBook(status, body, etag));
   }
 
   history(name: string): Promise<Answer<PriceHistory>> {
-    return this.get(priceHistoryUrl(name), (status, body) => parsePriceHistory(status, body));
-  }
-
-  async curve(venue: 'csfloat' | 'steam', name: string, bearer: string, etag: string | null = null): Promise<CurveAnswer> {
-    const headers: Record<string, string> = { Authorization: `Bearer ${bearer}` };
-    if (etag !== null) headers['If-None-Match'] = etag;
-    const { answer, response } = await this.read(curveUrl(venue, name), this.options.memberFetch ?? this.fetchImpl, headers, (status, body) => parseCurve(status, body));
-    return { ...answer, retryAfterSeconds: retryAfter(response) };
+    return this.read(priceHistoryUrl(name), (status, body) => parsePriceHistory(status, body));
   }
 
   fx(): Promise<Answer<FxRates>> {
-    return this.get(FX_RATES_URL, (status, body) => parseFxRates(status, body));
+    return this.read(FX_RATES_URL, (status, body) => parseFxRates(status, body));
   }
 
-  async prices(request: PricesRequest): Promise<PricesAnswer> {
-    const headers: Record<string, string> = { Authorization: `Bearer ${request.bearer}` };
-    if (request.etag !== null) headers['If-None-Match'] = request.etag;
-    const { answer, response } = await this.read(STEAM_PRICES_URL, this.options.memberFetch ?? this.fetchImpl, headers, (status, body) => parsePriceSnapshot(status, body));
-    return { ...answer, retryAfterSeconds: retryAfter(response) };
+  feed(id: FeedId): Promise<Answer<unknown>> {
+    // The lists run to a few megabytes, so they are given longer than one item's book is.
+    return this.read<unknown>(FEEDS[id], (status, body) => (status === 200 ? { kind: 'ok', value: body } : { kind: 'unknown', detail: `HTTP ${status}` }), 90_000);
   }
 
-  private async get<T>(url: string, parse: (status: number, body: unknown, etag: string | null) => Parsed<T>): Promise<Answer<T>> {
-    return (await this.read(url, this.fetchImpl, {}, parse)).answer;
-  }
-
-  private async read<T>(
-    url: string, fetchImpl: FetchLike, extra: Record<string, string>, parse: (status: number, body: unknown, etag: string | null) => Parsed<T>
-  ): Promise<{ answer: Answer<T>; response: FetchResponseLike | null }> {
+  private async read<T>(url: string, parse: (status: number, body: unknown, etag: string | null) => Parsed<T>, timeoutMs = this.options.timeoutMs ?? 20_000): Promise<Answer<T>> {
     const host = new URL(url).hostname;
-    if (host !== STEAM_MARKET_HOST && host !== CSLYTICS_HOST) {
-      throw new Error(`market-data: refused ${host}`);
-    }
+    if (!MARKET_DATA_HOSTS.has(host)) throw new Error(`market-data: refused ${host}`);
     const started = Date.now();
     let response: FetchResponseLike;
     try {
-      response = await fetchImpl(url, {
-        headers: { 'User-Agent': this.options.userAgent, Accept: 'application/json', ...extra },
-        signal: AbortSignal.timeout(this.options.timeoutMs ?? 20_000)
+      response = await this.fetchImpl(url, {
+        headers: { 'User-Agent': this.options.userAgent, Accept: 'application/json' },
+        signal: AbortSignal.timeout(timeoutMs)
       });
     } catch (error) {
-      return { answer: { parsed: { kind: 'unknown', detail: `transport: ${error instanceof Error ? error.message : String(error)}` }, status: null, latencyMs: Date.now() - started, etag: null }, response: null };
+      return { parsed: { kind: 'unknown', detail: `transport: ${error instanceof Error ? error.message : String(error)}` }, status: null, latencyMs: Date.now() - started, etag: null };
     }
     const etag = response.headers.get('etag');
     let body: unknown = null;
@@ -143,25 +90,16 @@ export class HttpMarketDataSource implements MarketDataSource {
       const text = await response.text();
       body = text.length === 0 ? null : JSON.parse(text);
     } catch {
-      return { answer: { parsed: { kind: 'unknown', detail: `HTTP ${response.status}, body is not JSON` }, status: response.status, latencyMs: Date.now() - started, etag }, response };
+      return { parsed: { kind: 'unknown', detail: `HTTP ${response.status}, body is not JSON` }, status: response.status, latencyMs: Date.now() - started, etag };
     }
-    return { answer: { parsed: parse(response.status, body, etag), status: response.status, latencyMs: Date.now() - started, etag }, response };
+    return { parsed: parse(response.status, body, etag), status: response.status, latencyMs: Date.now() - started, etag };
   }
-}
-
-/** `Retry-After` in seconds, when the server named one; a date form is read as seconds from now. */
-function retryAfter(response: FetchResponseLike | null): number | null {
-  const header = response?.headers.get('retry-after');
-  if (header === null || header === undefined) return null;
-  if (/^\d+$/.test(header.trim())) return Number(header.trim());
-  const at = Date.parse(header);
-  return Number.isNaN(at) ? null : Math.max(0, Math.ceil((at - Date.now()) / 1000));
 }
 
 /**
  * The world an Oracle source answers from. A name not set answers a deterministic synthetic book
- * so a journey gets values without seeding every name; `absent`, a status or a transport failure
- * are set by name when a journey needs them. Every request is recorded for assertions.
+ * so the demo gets values without seeding every name; `absent`, a status or a transport failure
+ * are set by name when a test needs them. Every request is recorded for assertions.
  */
 export type OracleAnswer<T> = { kind: 'value'; value: T } | { kind: 'absent' } | { kind: 'status'; status: number } | { kind: 'transport' };
 
@@ -170,29 +108,17 @@ export class OracleMarketWorld {
   /** Names whose book moves on every read: each read answers the next book, then the first again. */
   readonly cycles = new Map<string, { books: readonly OrderBook[]; next: number }>();
   readonly histories = new Map<string, OracleAnswer<PriceHistory>>();
-  readonly curves = new Map<string, OracleAnswer<CurveDoc>>();
   fx: OracleAnswer<FxRates> = { kind: 'value', value: { base: 'USD', asOf: '2026-10-13', stale: false, rates: { USD: 1, AUD: 1.5, EUR: 0.9, GBP: 0.8, JPY: 150 } } };
-  /**
-   * The member snapshot. Unset, the route answers 404, which the refresher reports as the API's
-   * fault; a status models the gate's answers (401, 403, 429); a value is answered with an ETag
-   * made of its generation, so a request carrying that ETag gets the 304 the real route gives.
-   */
-  prices: OracleAnswer<PriceSnapshot> | null = null;
-  /** The `Retry-After` a 429 names, in seconds; `null` names none. */
-  pricesRetryAfterSeconds: number | null = null;
-  /** The currency every synthetic book is priced in; 21 is AUD. */
-  defaultCurrency = 21;
-  /**
-   * Strict: a name that was not set answers `absent`, the way the market answers a name that is
-   * not an item. Lenient (the default) answers every name with a synthetic book, which is handy
-   * for a journey that cares about totals and useless for one that must catch a misspelled name.
-   */
+  /** The marketplaces' documents by feed; one not set answers 404. */
+  readonly feeds = new Map<FeedId, unknown>();
+  /** The currency every synthetic book is priced in. */
+  defaultCurrency = 1;
+  /** Strict: a name that was not set answers `absent`, the way the market answers a name that is not an item. */
   strict = false;
   latencyMs = 5;
-  /** Every request; a curve's carries the bearer it was sent with, so a test can see one was. */
-  readonly requests: Array<{ kind: 'book' | 'history' | 'curve' | 'fx' | 'prices'; name: string | null; bearer?: string }> = [];
+  readonly requests: Array<{ kind: 'book' | 'history' | 'fx' | 'feed'; name: string | null }> = [];
 
-  /** A book whose prices follow from the name, so a journey can predict a total it never seeded. */
+  /** A book whose prices follow from the name, so a test can predict a total it never seeded. */
   syntheticBook(name: string): OrderBook {
     const seed = Array.from(name).reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 100_000, 7);
     const ask = 100 + (seed % 5_000);
@@ -243,37 +169,14 @@ export class OracleMarketDataSource implements MarketDataSource {
     return this.answer(answer);
   }
 
-  async curve(venue: 'csfloat' | 'steam', name: string, bearer: string, etag: string | null = null): Promise<CurveAnswer> {
-    this.world.requests.push({ kind: 'curve', name: `${venue}:${name}`, bearer });
-    // The member route's gate: no token is a 401, as the API answers it, before any name is looked up.
-    if (bearer === '') return { ...this.answer<CurveDoc>({ kind: 'status', status: 401 }), retryAfterSeconds: null };
-    const held = this.world.curves.get(`${venue}:${name}`) ?? { kind: 'absent' as const };
-    if (held.kind === 'value') {
-      // The validator is over the document, as the API's is over its bytes.
-      const tag = `"oracle-curve-${held.value.computedAt ?? ''}"`;
-      if (etag === tag) return { parsed: { kind: 'unknown', detail: 'HTTP 304' }, status: 304, latencyMs: this.world.latencyMs, etag: tag, retryAfterSeconds: null };
-      return { ...this.answer(held), etag: tag, retryAfterSeconds: null };
-    }
-    return { ...this.answer<CurveDoc>(held), retryAfterSeconds: null };
-  }
-
   async fx(): Promise<Answer<FxRates>> {
     this.world.requests.push({ kind: 'fx', name: null });
     return this.answer(this.world.fx);
   }
 
-  async prices(request: PricesRequest): Promise<PricesAnswer> {
-    this.world.requests.push({ kind: 'prices', name: request.etag });
-    const latencyMs = this.world.latencyMs;
-    const held = this.world.prices;
-    if (held === null) return { parsed: { kind: 'absent' }, status: 404, latencyMs, etag: null, retryAfterSeconds: null };
-    if (held.kind === 'value') {
-      const etag = `"oracle-prices-${held.value.generatedAt}"`;
-      if (request.etag === etag) return { parsed: { kind: 'unknown', detail: 'HTTP 304' }, status: 304, latencyMs, etag, retryAfterSeconds: null };
-      return { ...this.answer(held), etag, retryAfterSeconds: null };
-    }
-    const answer = this.answer<PriceSnapshot>(held);
-    return { ...answer, retryAfterSeconds: answer.status === 429 ? this.world.pricesRetryAfterSeconds : null };
+  async feed(id: FeedId): Promise<Answer<unknown>> {
+    this.world.requests.push({ kind: 'feed', name: id });
+    return this.answer<unknown>(this.world.feeds.has(id) ? { kind: 'value', value: this.world.feeds.get(id) } : { kind: 'status', status: 404 });
   }
 
   private answer<T>(answer: OracleAnswer<T>): Answer<T> {

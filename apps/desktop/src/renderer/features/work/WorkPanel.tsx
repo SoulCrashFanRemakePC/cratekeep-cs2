@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { StoragePageRow } from '@cslytics/engine';
+import type { StoragePageRow } from '@cratekeep/engine';
 import { Badge, Button, Drawer, Empty, ProgressBar, Segmented, Thumbnail } from '../../components/ui.js';
 import { Icon } from '../../components/Icon.js';
 import { VenueMark } from '../../components/VenueMark.js';

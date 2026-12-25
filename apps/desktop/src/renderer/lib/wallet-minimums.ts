@@ -1,4 +1,4 @@
-import type { FeeTerms } from '@cslytics/ports';
+import type { FeeTerms } from '@cratekeep/ports';
 
 /**
  * The minimum each Steam wallet currency has, as the accounts' own wallet reads stated it.
@@ -6,7 +6,7 @@ import type { FeeTerms } from '@cslytics/ports';
  * Steam states a wallet's least fee and least seller price with the wallet
  * (`wallet_market_minimum`), and the engine hands it out with each account's holdings
  * (`walletMinimumCents`). A price the window previews is made with that statement; the fee table in
- * `@cslytics/ports` answers only for a currency no wallet read has spoken for yet.
+ * `@cratekeep/ports` answers only for a currency no wallet read has spoken for yet.
  *
  * It is kept by currency, not by account, because the minimum belongs to a currency's fee table:
  * two wallets in one currency have one minimum, and every pricing call on the listing workspace

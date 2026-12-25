@@ -1,11 +1,11 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { StoragePageRow } from '@cslytics/engine';
+import type { StoragePageRow } from '@cratekeep/engine';
 import { Badge, Button, Caption, Empty, Field, IconButton, Select, Thumbnail } from '../../components/ui.js';
 import { Tip } from '../../components/Tip.js';
 import { Icon, type IconName } from '../../components/Icon.js';
 import { useWorkRefresh } from '../work/WorkIndicator.js';
 import { formatFloat, wearTier } from '../../lib/format.js';
-import { buyerPaysFor, steamFeeMinimumCents } from '@cslytics/ports';
+import { buyerPaysFor, steamFeeMinimumCents } from '@cratekeep/ports';
 import { feeTermsNow, walletMinimumOf } from '../../lib/wallet-minimums.js';
 import { COMMAND_KIND, formatDate, locationLabel, lockLabel, parseMoney, plural } from '../../lib/labels.js';
 import { itemIsBusy } from '../work/work-busy.js';
@@ -17,8 +17,6 @@ import { OrderBookLine } from '../../components/OrderBookLine.js';
 import { InspectorMarket } from '../../components/InspectorMarket.js';
 import { ListingMark, ListingMarks } from '../../components/ListingMark.js';
 import { bookKey, useOrderBooks } from '../../lib/order-books.js';
-import { useCslytics } from '../../lib/cslytics.js';
-import { FEATURE_STEAM_MARKET, lockReason } from '../../../shared/command-access.js';
 import { VENUE_ID, VENUE_LABEL } from '../../lib/marketplaces.js';
 import { repriceBlocked, stageListing, type StagedListing } from '../listings/listing-actions.js';
 import { Money, type NamedListing } from '../listings/listing-parts.js';
@@ -174,11 +172,7 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
   const shownRow = single ? null : rows.find((row) => selectionKey(row) === openRow) ?? null;
   const bookAccount = shownRow?.accountId ?? null;
   const bookName = shownRow?.marketHashName ?? null;
-  // Behind the CSlytics sign-in (pricing behind sign-in plan §7.6): while it is locked, or not yet
-  // known, no book is asked for, so main is never sent the read it would refuse.
-  const cslytics = useCslytics();
-  const bookLocked = cslytics === null || lockReason(cslytics, FEATURE_STEAM_MARKET) !== null;
-  const bookKeys = useMemo(() => (!bookLocked && bookAccount !== null && bookName !== null ? [{ accountId: bookAccount, name: bookName }] : []), [bookLocked, bookAccount, bookName]);
+  const bookKeys = useMemo(() => (bookAccount !== null && bookName !== null ? [{ accountId: bookAccount, name: bookName }] : []), [bookAccount, bookName]);
   const books = useOrderBooks(bookKeys, true);
 
   // The listings of whatever in the selection says it is listed, read as the Listings page reads
@@ -788,7 +782,7 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
                     {accountIds.length > 1 ? <div className="inspector-meta quiet">{accountName(row.accountId)}</div> : null}
                     <InspectorWear paintWear={wear} paintSeed={row.paintSeed} range={row} />
                     <InspectorAccessories accessories={row.accessories} value={row.appliedValue} onOpen={onOpenItem} />
-                    {row.marketHashName && !bookLocked ? <OrderBookLine quote={books.get(bookKey(row.accountId, row.marketHashName))} /> : null}
+                    {row.marketHashName ? <OrderBookLine quote={books.get(bookKey(row.accountId, row.marketHashName))} /> : null}
                     {rowLock ? <Caption icon="lock" tone="warn">{lockLabel(rowLock.kind, rowLock.until)}</Caption> : null}
                     {/* What this one allows, which is not always what the batch allows: it is how
                         a person finds the item that is holding an action back. */}

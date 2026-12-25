@@ -1,5 +1,5 @@
 import type { ItemVariants } from '../../../shared/market.js';
-import { WEAR_TIERS } from '@cslytics/ports';
+import { WEAR_TIERS } from '@cratekeep/ports';
 
 /**
  * The arithmetic under the float curve, apart from the component so it runs in a node test: where
@@ -43,7 +43,7 @@ export function curveWears(name: string, variants: ItemVariants | null): Array<{
  * A curve's price at one float, and the bid at one: the market-data package's, so the line drawn
  * here and the figure the portfolio totals are one function.
  */
-export { bidAtFloat, priceAtFloat } from '@cslytics/market-data';
+export { bidAtFloat, priceAtFloat } from '@cratekeep/market-data';
 
 /** The price range to draw: zero to the top on a linear axis, the data's own range on a log one. */
 export function priceExtent(values: readonly number[], log: boolean): Range {

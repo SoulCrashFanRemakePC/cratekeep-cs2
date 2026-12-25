@@ -1,4 +1,4 @@
-import type { StoreApprovalOutcome } from '@cslytics/ports';
+import type { StoreApprovalOutcome } from '@cratekeep/ports';
 import type { CheckoutHost, CheckoutRequest } from './in-game-store.js';
 
 /**
@@ -69,7 +69,7 @@ export class WebSessionCheckoutHost implements CheckoutHost {
   }
 }
 
-const USER_AGENT = 'Mozilla/5.0 CSlyticsTradingDesktop/0.1';
+const USER_AGENT = 'Mozilla/5.0 (X11; Linux x86_64) Cratekeep/1.0';
 
 const STEAM_HOST = /(^|\.)steampowered\.com$|(^|\.)steamcommunity\.com$/;
 

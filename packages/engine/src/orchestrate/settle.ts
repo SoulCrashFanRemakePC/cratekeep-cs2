@@ -1,4 +1,4 @@
-import type { AccountId } from '@cslytics/ports';
+import type { AccountId } from '@cratekeep/ports';
 import type { EngineContext } from '../kernel/context.js';
 import type { EngineSignal } from '../kernel/signals.js';
 import { errorMessage } from '../kernel/support.js';

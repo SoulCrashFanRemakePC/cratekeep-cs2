@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import type { PageEnvelope } from '@cslytics/engine';
+import type { PageEnvelope } from '@cratekeep/engine';
 import type { TilePress } from '../../lib/tile-press.js';
 import { PagedGrid, TILE_HEIGHT } from '../../components/PagedGrid.js';
 import { ItemTile, TileAccountBadge, TileBadge, TileBusy, TileWear, stopTilePress } from '../../components/ItemTile.js';

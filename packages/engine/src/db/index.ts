@@ -154,7 +154,7 @@ function violations(sqlite: DatabaseSync): string[] {
 export class SchemaNewerThanAppError extends Error {
   constructor(readonly found: number, readonly supported: number) {
     super(
-      `This trading record was written by a newer version of CSlytics (record version ${found}; `
+      `This trading record was written by a newer version of Cratekeep (record version ${found}; `
       + `this app understands up to ${supported}). Install the latest version to open it. `
       + 'Nothing in the record was changed.'
     );

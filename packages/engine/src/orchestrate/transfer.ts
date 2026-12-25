@@ -137,7 +137,7 @@ export class TransferService {
           params: { destinationAccountId: request.destinationAccountId } });
         const action = db.enqueueAction({ accountId: group.accountId, stepId: send.id,
           actionKind: 'trade.send', targetId: request.commandId, resourceKey: `transfer:${request.commandId}`,
-          params: { destinationAccountId: request.destinationAccountId, message: `CSlytics transfer ${request.commandId}`, give: group.assets }, now });
+          params: { destinationAccountId: request.destinationAccountId, message: `Cratekeep transfer ${request.commandId}`, give: group.assets }, now });
         this.work.attachAction(send.id, action.id, now);
         this.work.insertTransferDetail({ step_id: send.id, account_id: group.accountId, destination_account_id: request.destinationAccountId,
           destination_baseline_json: baseline, accepted_at: null, accepted_obs: null, completed_source_obs: null, completed_destination_obs: null });
@@ -404,7 +404,7 @@ export class TransferService {
     const knownId = batch.offer_id ?? (typeof response.tradeofferid === 'string' ? response.tradeofferid : null);
     const partner = this.context.database.listAccounts().find(a => a.id === batch.destination_account_id)!;
     const candidates = knownId ? [this.store.offer(batch.account_id,knownId)].filter((v): v is ObservedOffer => !!v)
-      : this.context.database.raw().prepare('SELECT * FROM trade_offer WHERE account_id=? AND message=?').all(batch.account_id,`CSlytics transfer ${batch.command_id}`) as ObservedOffer[];
+      : this.context.database.raw().prepare('SELECT * FROM trade_offer WHERE account_id=? AND message=?').all(batch.account_id,`Cratekeep transfer ${batch.command_id}`) as ObservedOffer[];
     const matching = candidates.filter(offer => offer.direction === 'SENT' && offer.counterparty_steam_id64 === partner.steam_id64
       && this.linesMatch(batch,offer.account_id,offer.offer_id,'GIVE',Boolean(knownId) && ITEMS_LEFT_STATES.includes(offer.state_code))
       && !this.store.offerLines(offer.account_id,offer.offer_id,'RECEIVE').length);

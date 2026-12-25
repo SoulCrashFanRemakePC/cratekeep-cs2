@@ -1,4 +1,4 @@
-# `@cslytics/catalogue`
+# `@cratekeep/catalogue`
 
 What an item is **called**, and what it looks like. Nothing here is trading state.
 

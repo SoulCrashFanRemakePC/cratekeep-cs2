@@ -1,4 +1,4 @@
-import type { ClockPort } from '@cslytics/ports';
+import type { ClockPort } from '@cratekeep/ports';
 
 export class TokenBucket {
   private tokens: number;

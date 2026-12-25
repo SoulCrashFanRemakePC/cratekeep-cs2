@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { runtimeCommandSchema, changeNotificationSchema, type ChangeNotification } from '@cslytics/runtime/api';
+import { runtimeCommandSchema, changeNotificationSchema, type ChangeNotification } from '@cratekeep/runtime/api';
 import { DEFAULT_THEME_PREFERENCE, THEME_PREFERENCES } from './themes/index.js';
+import { workshopCommands } from './workshop.js';
 
 export { changeNotificationSchema };
 export type { ChangeNotification };
@@ -60,14 +61,6 @@ export const engineConnectionSchema = z.discriminatedUnion('kind', [
 ]);
 export type EngineConnection = z.infer<typeof engineConnectionSchema>;
 export const DEFAULT_ENGINE: EngineConnection = { kind: 'local' };
-/**
- * Which prompts the person has asked never to see again (pricing behind sign-in plan §7.7). The
- * CSlytics sign-in card is offered at every launch that finds no sign-in stored, until the person
- * ticks *Don't show this again* on it, which makes it `hidden`; unticking it shows it again.
- */
-export const promptsSettingsSchema = z.object({ cslyticsSignIn: z.enum(['show', 'hidden']) }).strict();
-export type PromptsSettings = z.infer<typeof promptsSettingsSchema>;
-export const DEFAULT_PROMPTS: PromptsSettings = { cslyticsSignIn: 'show' };
 
 /** True when this runtime's `Intl` knows the IANA zone, so a date can be printed in it. */
 export function isTimeZone(zone: string): boolean {
@@ -103,6 +96,27 @@ export const appliedValueSettingsSchema = z.object({
 }).strict();
 export type AppliedValueSettings = z.infer<typeof appliedValueSettingsSchema>;
 export const DEFAULT_APPLIED_VALUE: AppliedValueSettings = { sameStickerPercent: 20, mixedStickerPercent: 10, charmPercent: 80 };
+/**
+ * Where a price comes from. `steam` is Steam's own order book, read item by item; the others are a
+ * marketplace's public list, read whole once an hour; `lowest` is whichever of them asks least.
+ */
+export const PRICE_SOURCES = ['steam', 'skinport', 'csfloat', 'marketcsgo', 'waxpeer', 'lisskins', 'lowest'] as const;
+export type PriceSource = (typeof PRICE_SOURCES)[number];
+export const priceSettingsSchema = z.object({ source: z.enum(PRICE_SOURCES) }).strict();
+export type PriceSettings = z.infer<typeof priceSettingsSchema>;
+export const DEFAULT_PRICES: PriceSettings = { source: 'steam' };
+/**
+ * How the app sits on the desktop. `background` keeps it in the tray when its window is closed, so
+ * storage rules and price alerts go on working; `autostart` opens it with the session, in the tray.
+ */
+export const desktopSettingsSchema = z.object({
+  tray: z.boolean(),
+  background: z.boolean(),
+  autostart: z.boolean(),
+  notifications: z.boolean()
+}).strict();
+export type DesktopIntegration = z.infer<typeof desktopSettingsSchema>;
+export const DEFAULT_DESKTOP: DesktopIntegration = { tray: true, background: false, autostart: false, notifications: true };
 export const settingsSchema = z.object({
   version: z.literal(1),
   appearance: appearanceSettingsSchema,
@@ -110,9 +124,10 @@ export const settingsSchema = z.object({
   currency: currencySettingsSchema,
   csfloat: csfloatSettingsSchema,
   engine: engineConnectionSchema,
-  prompts: promptsSettingsSchema,
   time: timeSettingsSchema,
-  appliedValue: appliedValueSettingsSchema
+  appliedValue: appliedValueSettingsSchema,
+  prices: priceSettingsSchema,
+  desktop: desktopSettingsSchema
 }).strict();
 export type AppearanceSettings = z.infer<typeof appearanceSettingsSchema>;
 export type AccountLaunch = z.infer<typeof accountLaunchSchema>;
@@ -122,7 +137,7 @@ export type DesktopSettings = z.infer<typeof settingsSchema>;
 export const DEFAULT_LAUNCH: AccountLaunch = { signIn: true, cs2: true };
 export const DEFAULT_CURRENCY: CurrencySettings = { base: null, baseSource: 'first-account', showAccountPagesInBase: false };
 export const DEFAULT_CSFLOAT: CsfloatSettings = { protection: true };
-export const DEFAULT_SETTINGS: DesktopSettings = { version: 1, appearance: { theme: DEFAULT_THEME_PREFERENCE }, accounts: {}, currency: DEFAULT_CURRENCY, csfloat: DEFAULT_CSFLOAT, engine: DEFAULT_ENGINE, prompts: DEFAULT_PROMPTS, time: DEFAULT_TIME, appliedValue: DEFAULT_APPLIED_VALUE };
+export const DEFAULT_SETTINGS: DesktopSettings = { version: 1, appearance: { theme: DEFAULT_THEME_PREFERENCE }, accounts: {}, currency: DEFAULT_CURRENCY, csfloat: DEFAULT_CSFLOAT, engine: DEFAULT_ENGINE, time: DEFAULT_TIME, appliedValue: DEFAULT_APPLIED_VALUE, prices: DEFAULT_PRICES, desktop: DEFAULT_DESKTOP };
 
 /** How the connection to an engine host is going, as the window shows it (remote engine host plan D7, D8). */
 export type EngineHostState = 'connecting' | 'connected' | 'unreachable' | 'refused';
@@ -190,13 +205,15 @@ export function launchFor(settings: DesktopSettings, accountId: string): Account
 }
 
 /**
- * The IPC contract: every command the Engine Runtime answers (`@cslytics/runtime/api`), plus the
+ * The IPC contract: every command the Engine Runtime answers (`@cratekeep/runtime/api`), plus the
  * ones this desktop answers itself in main — names, prices, settings, releases, the CSlytics
  * sign-in and the two that erase an account — which it never forwards. The runtime's half is
  * spread in rather than copied, so a command added there is a command here the same day.
  */
 export const engineCommandSchema = z.discriminatedUnion('type', [
   ...runtimeCommandSchema.options,
+  // Crates and rules, trade-ups, profit, the market and price alerts (`shared/workshop.ts`): main's own.
+  ...workshopCommands,
   // The two that erase. Main answers both by restarting the Engine Runtime with the account's rows
   // deleted before it starts again; `remove` also deletes the saved sign-ins and this desktop's
   // settings for it, `reset` keeps them (steam/auth.md, "Removing or resetting an account").
@@ -228,30 +245,19 @@ export const engineCommandSchema = z.discriminatedUnion('type', [
   // Stickers or charms by name, with the definition id a buy-order filter names them by: the change
   // editor's pickers. Answered by main from the catalogue, like `catalogue.suggest`.
   z.object({ type: z.literal('catalogue.accessories'), family: z.enum(['sticker', 'patch', 'charm']), text: z.string().max(200), limit: z.number().int().min(1).max(25).optional() }).strict(),
-  // This build, its updates and the stop switch. Answered by main, never the Engine Runtime: none
-  // of it is trading state (desktop release plan §4). `install` quits and runs a downloaded update.
-  z.object({ type: z.literal('release.status') }).strict(),
-  z.object({ type: z.literal('release.check') }).strict(),
-  z.object({ type: z.literal('release.install') }).strict(),
-  z.object({ type: z.literal('release.notes') }).strict(),
+  // This build and the machine it runs on: version, runtime versions, where the profile is, how sign-ins are protected.
+  z.object({ type: z.literal('app.info') }).strict(),
   // This desktop's preferences, answered by main from `settings.json`. A write carries a whole
   // section and gets back what was stored, which is what the window then shows.
   z.object({ type: z.literal('settings.read') }).strict(),
   z.object({ type: z.literal('settings.write'), appearance: appearanceSettingsSchema }).strict(),
   z.object({ type: z.literal('settings.launch'), accountId: z.string().min(1), launch: accountLaunchSchema }).strict(),
-  // Whether the sign-in card is offered at launch: *Don't show this again* (pricing behind sign-in plan §7.7).
-  z.object({ type: z.literal('settings.prompts'), prompts: promptsSettingsSchema }).strict(),
-  // The CSlytics sign-in that unlocks prices, answered by main (CSlytics account sign-in plan §6.4). No command
-  // carries a token, a code or a URL, in either direction: the window gets `CslyticsStatus` only.
-  z.object({ type: z.literal('cslytics.status') }).strict(),
-  z.object({ type: z.literal('cslytics.signIn') }).strict(),
-  z.object({ type: z.literal('cslytics.cancelSignIn') }).strict(),
-  z.object({ type: z.literal('cslytics.verify') }).strict(),
-  z.object({ type: z.literal('cslytics.signOut') }).strict(),
   z.object({ type: z.literal('settings.currency'), currency: currencySettingsSchema }).strict(),
   z.object({ type: z.literal('settings.time'), time: timeSettingsSchema }).strict(),
   // The three shares the applied-value estimate is made from, written whole like every other section.
   z.object({ type: z.literal('settings.appliedValue'), appliedValue: appliedValueSettingsSchema }).strict(),
+  z.object({ type: z.literal('settings.prices'), prices: priceSettingsSchema }).strict(),
+  z.object({ type: z.literal('settings.desktop'), desktop: desktopSettingsSchema }).strict(),
   // What the bell has told the person, answered by main from `notifications-state.json` (notifications
   // plan §7.2): the watermark per account, and the window moving it once it has raised a page of facts.
   z.object({ type: z.literal('notifications.state') }).strict(),

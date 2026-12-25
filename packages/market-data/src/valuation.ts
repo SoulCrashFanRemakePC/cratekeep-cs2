@@ -1,4 +1,4 @@
-import { receiveFor, type FeeTerms } from '@cslytics/ports';
+import { receiveFor, type FeeTerms } from '@cratekeep/ports';
 import { currencyByCode, currencyById } from './currency.js';
 import { priceAtFloat } from './curve.js';
 import type { NameStatus, StoredBook, StoredCurve, StoredPrice } from './store.js';
@@ -81,12 +81,12 @@ export type PricedPosition = Position & {
   unitCents: number;
   bookCurrency: number;
   observedAt: string;
-  /** Steam's book read from this machine, or CSlytics's hourly snapshot of the books (portfolio prices plan D13). */
+  /** Steam's book read from this machine, or a marketplace's public price list. */
   source: 'book' | 'snapshot';
   marketValue: Figure;
   liquidation: { value: Figure; absorbedUnits: number };
   /**
-   * Every unit at its own float on CSlytics's Steam float curve, summed, in the curve's currency,
+   * Every unit at its own float on its float curve, summed, in the curve's currency,
    * with the mean per unit; `null` when the curve cannot price this kind. An estimate beside
    * `marketValue`, never in it.
    */
@@ -156,7 +156,7 @@ export type Valuation = {
   oldestObservedAt: string | null;
   newestObservedAt: string | null;
   fx: { asOf: string; stale: boolean } | null;
-  /** Which generation of CSlytics's snapshot priced what; `null` when none was given. */
+  /** Which price list priced what; `null` when none was given. */
   snapshot: { generatedAt: string; kinds: number; bookKinds: number } | null;
   curves: CurvesPriced;
 };
@@ -169,13 +169,13 @@ export type ValuationInput = {
   /** ISO code the totals are shown in. */
   base: string;
   /**
-   * CSlytics's hourly snapshot, for the names it covers: a covered name is priced from it and its
+   * A marketplace's price list, for the names it covers: a covered name is priced from it and its
    * book, if any, is not consulted (portfolio prices plan D9, D13). The caller decides what is
    * covered; this function prices what it is handed.
    */
   snapshot?: { rows: ReadonlyMap<string, StoredPrice>; generatedAt: string };
   /**
-   * CSlytics's Steam float curves by name, as the cache holds them: a record whose `doc` is `null`
+   * its float curves by name, as the cache holds them: a record whose `doc` is `null`
    * is a recorded absence, and a name not in the map has not been asked yet. They price the float
    * value only; the market value never reads them.
    */

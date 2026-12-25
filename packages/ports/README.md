@@ -1,4 +1,4 @@
-# `@cslytics/ports`
+# `@cratekeep/ports`
 
 The vocabulary every other package speaks. **No dependencies, ever** — `check:deps` fails if
 `package.json` gains one, because a type everyone shares must not drag a runtime with it.

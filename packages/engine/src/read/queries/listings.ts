@@ -1,4 +1,4 @@
-import { buyerPaysFor } from '@cslytics/ports';
+import { buyerPaysFor } from '@cratekeep/ports';
 import { feeTermsNow, latestWalletStatement } from '../../kernel/wallet-terms.js';
 import type { EngineDatabase } from '../../db/database.js';
 import { appliedPredicates, type AppliedRequirement, type WearBand } from '../../db/inventory-query.js';

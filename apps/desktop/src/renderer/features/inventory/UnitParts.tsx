@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { StoragePageRow } from '@cslytics/engine';
+import type { StoragePageRow } from '@cratekeep/engine';
 import { Caption, IconButton, ProgressBar } from '../../components/ui.js';
 import { engine } from '../../lib/engine.js';
 import { UNIT_CAPACITY, describeRename, unitFill, unitName } from './storage-unit.js';

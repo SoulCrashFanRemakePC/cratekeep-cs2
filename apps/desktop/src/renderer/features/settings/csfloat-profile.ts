@@ -1,4 +1,4 @@
-import type { CsfloatStandingView } from '@cslytics/engine';
+import type { CsfloatStandingView } from '@cratekeep/engine';
 import type { IconName } from '../../components/Icon.js';
 import { formatDate, humanize, type Tone } from '../../lib/labels.js';
 

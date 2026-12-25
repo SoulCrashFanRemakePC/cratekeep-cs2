@@ -1,19 +1,18 @@
 {
-  "name": "cslytics-desktop",
-  "version": "0.2.7",
+  "name": "cratekeep",
+  "version": "1.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@10.15.1",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "scripts": {
-    "build": "pnpm --filter @cslytics/desktop build",
-    "dev": "pnpm --filter @cslytics/desktop dev",
-    "package:desktop": "pnpm build && pnpm --filter @cslytics/desktop exec electron-builder --config electron-builder.config.mjs --win --publish never",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "dev": "pnpm --filter @cratekeep/desktop dev",
+    "demo": "pnpm build && pnpm --filter @cratekeep/desktop exec electron . --demo",
+    "build": "pnpm --filter @cratekeep/desktop build",
+    "catalogue": "tsx scripts/build-catalogue.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test 'tests/**/*.test.ts'",
+    "package": "pnpm build && pnpm --filter @cratekeep/desktop exec electron-builder --config electron-builder.config.mjs --linux --publish never"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",

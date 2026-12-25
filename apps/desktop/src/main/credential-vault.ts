@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
-import type { CredentialVault } from '@cslytics/adapters-steam';
+import type { CredentialVault } from '@cratekeep/adapters-steam';
 
 export type SafeStorage = {
   isEncryptionAvailable(): boolean;

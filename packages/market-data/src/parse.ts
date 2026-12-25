@@ -1,4 +1,4 @@
-import type { CurveDoc, CurveSegments, CurveSeries, CurveVertex, FxRates, OrderBook, Parsed, PriceHistory, PriceSnapshot, PriceSnapshotRow } from './types.js';
+import type { FxRates, OrderBook, Parsed, PriceHistory } from './types.js';
 
 /**
  * What a body means, decided in one place.
@@ -126,97 +126,15 @@ export function parsePriceHistory(status: number, body: unknown): Parsed<PriceHi
 }
 
 /**
- * A published curve, the member `<venue>/curves/<hash>.json` (`curveUrl`). A 404 is the normal
- * answer for a name without a curve. Vertices are raw float against whole currency units and are
- * kept as the document gives them: the chart interpolates, nothing here does.
- */
-export function parseCurve(status: number, body: unknown): Parsed<CurveDoc> {
-  if (status === 404) return { kind: 'absent' };
-  if (status !== 200) return unknown(`HTTP ${status}`);
-  if (!isRecord(body)) return unknown('not an object');
-  const venue = body.venue;
-  if (venue !== 'csfloat' && venue !== 'steam') return unknown('venue missing');
-  if (typeof body.market_hash_name !== 'string') return unknown('market_hash_name missing');
-  if (typeof body.currency !== 'string') return unknown('currency missing');
-  const fairPrice = series(body.fair_price);
-  const lowestAsk = series(body.lowest_ask);
-  const highestBid = segments(body.highest_bid);
-  if (fairPrice === false || lowestAsk === false || highestBid === false) return unknown('a series did not parse');
-  const listings = isRecord(body.listings) ? body.listings : null;
-  const entries: Array<{ id: string; float: number | null; price: number }> = [];
-  if (listings !== null) {
-    if (!Array.isArray(listings.entries)) return unknown('listings.entries missing');
-    for (const raw of listings.entries) {
-      if (!isRecord(raw) || typeof raw.price !== 'number' || !Number.isFinite(raw.price)) return unknown('a listing did not parse');
-      entries.push({ id: String(raw.id ?? ''), float: typeof raw.float === 'number' && Number.isFinite(raw.float) ? raw.float : null, price: raw.price });
-    }
-  }
-  const range = isRecord(body.float_range) && typeof body.float_range.min === 'number' && typeof body.float_range.max === 'number'
-    ? { min: body.float_range.min, max: body.float_range.max }
-    : null;
-  return {
-    kind: 'ok',
-    value: {
-      venue,
-      marketHashName: body.market_hash_name,
-      currency: body.currency,
-      floatRange: range,
-      computedAt: typeof body.computed_at === 'string' ? body.computed_at : null,
-      fairPrice,
-      lowestAsk,
-      highestBid,
-      listings: entries,
-      listingsAsOf: listings !== null && typeof listings.as_of === 'string' ? listings.as_of : null
-    }
-  };
-}
-
-function vertex(raw: unknown): CurveVertex | null {
-  if (!Array.isArray(raw) || raw.length < 2) return null;
-  const [x, y] = raw;
-  return typeof x === 'number' && typeof y === 'number' && Number.isFinite(x) && Number.isFinite(y) ? [x, y] : null;
-}
-
-/** `null` for an absent series, `false` for one that is present and broken. */
-function series(raw: unknown): CurveSeries | null | false {
-  if (raw === null || raw === undefined) return null;
-  if (!isRecord(raw) || !Array.isArray(raw.vertices)) return false;
-  const vertices: CurveVertex[] = [];
-  for (const item of raw.vertices) {
-    const parsed = vertex(item);
-    if (parsed === null) return false;
-    vertices.push(parsed);
-  }
-  return { vertices, asOf: typeof raw.as_of === 'string' ? raw.as_of : null };
-}
-
-function segments(raw: unknown): CurveSegments | null | false {
-  if (raw === null || raw === undefined) return null;
-  if (!isRecord(raw) || !Array.isArray(raw.segments)) return false;
-  const out: CurveVertex[][] = [];
-  for (const segment of raw.segments) {
-    if (!Array.isArray(segment)) return false;
-    const vertices: CurveVertex[] = [];
-    for (const item of segment) {
-      const parsed = vertex(item);
-      if (parsed === null) return false;
-      vertices.push(parsed);
-    }
-    out.push(vertices);
-  }
-  return { segments: out, asOf: typeof raw.as_of === 'string' ? raw.as_of : null };
-}
-
-/**
- * The free `fx-rates.json` (`FX_RATES_URL`): `{base: "USD", as_of, stale, rates}` with a
- * positive rate per code. A rate that is zero or negative would turn a conversion into nonsense,
- * so the whole file is refused rather than one entry dropped.
+ * The open exchange-rate table (`FX_RATES_URL`): `{result: "success", base_code: "USD",
+ * time_last_update_unix, rates}` with a positive rate per code. A rate that is zero or negative
+ * would turn a conversion into nonsense, so the whole file is refused rather than one entry dropped.
  */
 export function parseFxRates(status: number, body: unknown): Parsed<FxRates> {
   if (status !== 200) return unknown(`HTTP ${status}`);
   if (!isRecord(body)) return unknown('not an object');
-  if (body.base !== 'USD') return unknown('base is not USD');
-  if (typeof body.as_of !== 'string') return unknown('as_of missing');
+  if (body.result !== 'success' || body.base_code !== 'USD') return unknown('not a table of USD rates');
+  if (typeof body.time_last_update_unix !== 'number') return unknown('time_last_update_unix missing');
   if (!isRecord(body.rates)) return unknown('rates missing');
   const rates: Record<string, number> = {};
   for (const [code, rate] of Object.entries(body.rates)) {
@@ -224,77 +142,5 @@ export function parseFxRates(status: number, body: unknown): Parsed<FxRates> {
     rates[code.toUpperCase()] = rate;
   }
   if (rates.USD !== 1) return unknown('USD is not 1');
-  return { kind: 'ok', value: { base: 'USD', asOf: body.as_of, stale: body.stale === true, rates } };
-}
-
-/** The document's `schema`; a document at another is refused whole rather than read by guesswork. */
-export const PRICE_SNAPSHOT_SCHEMA = 1;
-/** The most bid levels a row may carry (portfolio prices plan D6); more is a document this build does not know. */
-const PRICE_SNAPSHOT_MAX_BIDS = 5;
-
-/**
- * The member prices document (`/member/v1/steam/prices.json`, portfolio prices plan §4). Integer
- * cents and nothing else: a dollar figure here would be the free contract's shape, and the money
- * type holds no float. One bad row refuses the whole document, because a document is one
- * generation and a half-read generation would price some names from this hour and the rest from
- * the last. A 404 is `absent`, which the route never gives; the caller reports it rather than
- * treating it as a snapshot of nothing.
- */
-export function parsePriceSnapshot(status: number, body: unknown): Parsed<PriceSnapshot> {
-  if (status === 404) return { kind: 'absent' };
-  if (status !== 200) return unknown(`HTTP ${status}`);
-  if (!isRecord(body)) return unknown('not an object');
-  if (body.venue !== 'steam') return unknown('venue is not steam');
-  if (body.currency !== 'USD') return unknown('currency is not USD');
-  if (body.schema !== PRICE_SNAPSHOT_SCHEMA) return unknown(`schema ${String(body.schema)} is not ${PRICE_SNAPSHOT_SCHEMA}`);
-  if (typeof body.generated_at !== 'string' || typeof body.exported_at !== 'string' || typeof body.fx_as_of !== 'string') return unknown('a timestamp is missing');
-  if (!Array.isArray(body.items)) return unknown('items missing');
-  if (body.count !== undefined && body.count !== body.items.length) return unknown(`count ${String(body.count)} does not match ${body.items.length} items`);
-  const rows: PriceSnapshotRow[] = [];
-  const seen = new Set<string>();
-  for (const raw of body.items) {
-    const row = priceRow(raw);
-    if (row === null) return unknown(`item ${rows.length} did not parse`);
-    if (seen.has(row.name)) return unknown(`${row.name} appears twice`);
-    seen.add(row.name);
-    rows.push(row);
-  }
-  return {
-    kind: 'ok',
-    value: { venue: 'steam', currency: 'USD', schema: PRICE_SNAPSHOT_SCHEMA, generatedAt: body.generated_at, exportedAt: body.exported_at, fxAsOf: body.fx_as_of, rows }
-  };
-}
-
-function nullableNonNegativeInteger(value: unknown): number | null | false {
-  if (value === null) return null;
-  const number = nonNegativeInteger(value);
-  return number === null ? false : number;
-}
-
-function priceRow(raw: unknown): PriceSnapshotRow | null {
-  if (!isRecord(raw)) return null;
-  if (typeof raw.name !== 'string' || raw.name.length === 0) return null;
-  if (typeof raw.absent !== 'boolean' || typeof raw.as_of !== 'string') return null;
-  const lowestAskCents = nullableNonNegativeInteger(raw.lowest_ask);
-  const highestBidCents = nullableNonNegativeInteger(raw.highest_bid);
-  const median7dCents = nullableNonNegativeInteger(raw.median_7d);
-  const median30dCents = nullableNonNegativeInteger(raw.median_30d);
-  const volume30d = nullableNonNegativeInteger(raw.volume_30d);
-  const askUnits = nonNegativeInteger(raw.ask_units);
-  const bidUnits = nonNegativeInteger(raw.bid_units);
-  if (lowestAskCents === false || highestBidCents === false || median7dCents === false || median30dCents === false || volume30d === false) return null;
-  if (askUnits === null || bidUnits === null || !Array.isArray(raw.bids) || raw.bids.length > PRICE_SNAPSHOT_MAX_BIDS) return null;
-  const bids: Array<{ priceCents: number; quantity: number }> = [];
-  for (const level of raw.bids) {
-    if (!Array.isArray(level) || level.length !== 2) return null;
-    const priceCents = nonNegativeInteger(level[0]);
-    const quantity = nonNegativeInteger(level[1]);
-    if (priceCents === null || quantity === null) return null;
-    const previous = bids[bids.length - 1];
-    if (previous !== undefined && priceCents > previous.priceCents) return null;
-    bids.push({ priceCents, quantity });
-  }
-  if (raw.absent && (lowestAskCents !== null || highestBidCents !== null || bids.length > 0)) return null;
-  if (bids.length > 0 && highestBidCents !== bids[0]!.priceCents) return null;
-  return { name: raw.name, lowestAskCents, highestBidCents, askUnits, bidUnits, bids, asOf: raw.as_of, absent: raw.absent, median7dCents, median30dCents, volume30d };
+  return { kind: 'ok', value: { base: 'USD', asOf: new Date(body.time_last_update_unix * 1_000).toISOString().slice(0, 10), stale: false, rates } };
 }

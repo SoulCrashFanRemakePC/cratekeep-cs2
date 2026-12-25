@@ -1,4 +1,4 @@
-import type { MarketplaceStatus } from '@cslytics/engine';
+import type { MarketplaceStatus } from '@cratekeep/engine';
 import type { AccountLaunch } from '../../../shared/api.js';
 import type { IconName } from '../../components/Icon.js';
 import { accountAction, describeConnection } from '../../lib/connection.js';

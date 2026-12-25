@@ -1,9 +1,9 @@
-import type { CredentialVault } from '@cslytics/ports';
+import type { CredentialVault } from '@cratekeep/ports';
 
-export type { CredentialVault } from '@cslytics/ports';
+export type { CredentialVault } from '@cratekeep/ports';
 
 /**
- * `CredentialVault` itself now lives in `@cslytics/ports`, because CSFloat needs one too and an
+ * `CredentialVault` itself now lives in `@cratekeep/ports`, because CSFloat needs one too and an
  * adapter may not import another adapter. This file keeps the Steam-shaped helpers: the key
  * naming convention, and the in-memory implementation a probe or contract test uses.
  */

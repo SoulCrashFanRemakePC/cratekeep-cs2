@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { FxRates } from '@cslytics/market-data';
+import type { FxRates } from '@cratekeep/market-data';
 import { baseCurrencyOf, DEFAULT_SETTINGS, type CurrencySettings, type DesktopSettings } from '../../shared/api.js';
 import { engine } from './engine.js';
 

@@ -1,4 +1,4 @@
-import type { CsfloatBudgetPort, CsfloatBudgetState } from '@cslytics/ports';
+import type { CsfloatBudgetPort, CsfloatBudgetState } from '@cratekeep/ports';
 import type { CsfloatTransport } from './transport.js';
 
 /** The shared counter as the transport every CSFloat adapter of this process sends through last heard it. */

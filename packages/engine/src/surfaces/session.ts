@@ -7,7 +7,7 @@ import type {
   QrChallenge,
   QrState,
   SessionStatus
-} from '@cslytics/ports';
+} from '@cratekeep/ports';
 import { canonicalAccountId } from '../db/database.js';
 import type { EngineContext } from '../kernel/context.js';
 import { errorMessage } from '../kernel/support.js';

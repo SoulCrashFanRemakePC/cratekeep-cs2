@@ -4,13 +4,15 @@ import { PAGE_READS, pageRevision } from './paging.js';
 import { HoldingsStore } from '../../db/holdings.js';
 import { AssetEvidenceStore } from '../../db/asset-evidence.js';
 import type { WorkStepRow } from '../../db/work.js';
-import type { CsfloatListingItem } from '@cslytics/ports';
+import type { CsfloatListingItem } from '@cratekeep/ports';
 
 export type CsfloatBook = 'inventory' | 'listings' | 'sales' | 'operations';
 export type CsfloatPageRow = { id: string; name: string; localId: string | null; state: string; priceCents: number | null;
   observedAt: string | null; deadlineAt: string | null; offerId: string | null; tradable: boolean; reason: string | null;
   /** How a sale ended beyond the venue's word: `reversed` for a `failed` sale whose buyer had taken the item on Steam (`CsfloatStore.saleEnding`). */
-  ending: 'reversed' | null };
+  ending: 'reversed' | null;
+  /** A trade's own time, when it was accepted or else made; absent for the other books. */
+  tradedAt?: string | null };
 export type CsfloatPage = { accountId: string; book: CsfloatBook; rows: CsfloatPageRow[]; nextCursor: string | null; stalePage: boolean };
 
 /**
@@ -84,7 +86,7 @@ export function pageCsfloat(db: EngineDatabase, accountId: string, book: Csfloat
     if (book === 'sales') {
       const trade = JSON.parse(row['data_json'] as string) as StoredCsfloatTrade;
       return { id: trade.tradeId,name: trade.listing.item.marketHashName,localId: row['local_id'] as string | null,state: trade.state,
-        priceCents: trade.listing.priceCents,observedAt,deadlineAt: trade.deadlineAt,offerId: trade.offerId,tradable: false,
+        priceCents: trade.listing.priceCents,observedAt,deadlineAt: trade.deadlineAt,offerId: trade.offerId,tradable: false,tradedAt: trade.acceptedAt ?? trade.createdAt,
         reason: trade.sellerSteamId === db.account(accountId)?.steam_id64 ? null : 'Purchase',
         ending: store.saleEnding(accountId,row as unknown as CsfloatTradeRow) };
     }

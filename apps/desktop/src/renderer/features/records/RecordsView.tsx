@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import type { PageEnvelope } from '@cslytics/engine';
+import type { PageEnvelope } from '@cratekeep/engine';
 import { PagedRows } from '../../components/PagedRows.js';
 import { Button, DetailView, Drawer, IconButton, Panel, SearchInput, Select, StatusBadge } from '../../components/ui.js';
 import { Avatar } from '../../components/Avatar.js';

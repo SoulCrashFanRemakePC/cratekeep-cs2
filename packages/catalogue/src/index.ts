@@ -3,7 +3,9 @@ import { displayName, isStockWeapon, marketHashName, qualityLabel, rawFallbackNa
 import { imageUrl, cachedImageUrl, parseCachedImageUrl, resizedImageUrl, IMAGE_HOSTS, EMBLEM_HOST, IMAGE_SCHEME, IMAGE_SIZES, isLoadableRef, ECON_IMAGE_HOST, STEAM_CDN_HOST, AVATAR_IMAGE_HOST, STEAM_MARKET_HOST, steamMarketListingUrl, steamProfileUrl } from './images.js';
 import { CatalogueParseError, isNewerRevision, parseCollections, parseEntry, parseIndex, parseShard, toWireEntry, toWireShard, SUPPORTED_SCHEMA } from './parse.js';
 import { CatalogueStore, MemoryCatalogueStore, type CatalogueStoreLike, type Miss, type StoredGeneration } from './store.js';
-import { CATALOGUE_BASE, CATALOGUE_HOST, HttpCatalogueSource, OracleCatalogueSource, type CatalogueSource } from './source.js';
+import { OracleCatalogueSource, type CatalogueSource } from './source.js';
+import { CATALOGUE_BASE, CATALOGUE_HOST, CATALOGUE_REPOSITORY, OpenCatalogueSource, isCatalogueUrl } from './open-source.js';
+import { OPEN_DATA_FILES, buildOpenCatalogue, imageRef, type GoldPool, type OpenDataBodies, type OpenGeneration } from './open-data.js';
 import { CSFLOAT_SCHEMA_HOST, CSFLOAT_SCHEMA_TTL_MS, CSFLOAT_SCHEMA_URL, CsfloatKindIndex, CsfloatKinds, fetchCsfloatSchema, parseCsfloatSchema, type CsfloatItemClass, type CsfloatKindsData, type CsfloatKindsRefresh, type CsfloatSupport } from './csfloat-kinds.js';
 import { prepare, rank, rankWords, score, startsWords, worded, SUGGEST_THRESHOLD, type Prepared, type Worded } from './suggest.js';
 import { byRelease, collectionKind, isBrowsable, rarityRank, skinsOf, type CollectionKind, type Skin } from './skins.js';
@@ -20,13 +22,13 @@ export {
   STEAM_MARKET_HOST, steamMarketListingUrl, steamProfileUrl,
   CatalogueParseError, isNewerRevision, parseCollections, parseEntry, parseIndex, parseShard, toWireEntry, toWireShard, SUPPORTED_SCHEMA,
   CatalogueStore, MemoryCatalogueStore,
-  HttpCatalogueSource, OracleCatalogueSource, CATALOGUE_BASE, CATALOGUE_HOST,
+  OpenCatalogueSource, OracleCatalogueSource, CATALOGUE_BASE, CATALOGUE_HOST, CATALOGUE_REPOSITORY, isCatalogueUrl, OPEN_DATA_FILES, buildOpenCatalogue, imageRef,
   CsfloatKinds, CsfloatKindIndex, fetchCsfloatSchema, parseCsfloatSchema, CSFLOAT_SCHEMA_HOST, CSFLOAT_SCHEMA_URL, CSFLOAT_SCHEMA_TTL_MS,
   prepare, rank, score, SUGGEST_THRESHOLD, worded, startsWords, rankWords, skinsOf, rarityRank, byRelease, collectionKind,
   wearBandsFor, normWindow, EQUALITY_TOLERANCE,
   realToNorm, normToReal
 };
-export type { CatalogueSource, CatalogueStoreLike, Miss, StoredGeneration, Prepared, Worded, Skin, SkinQuality, CollectionKind, NormPredicate, WearBand, PaintRange, CsfloatItemClass, CsfloatKindsData, CsfloatKindsRefresh, CsfloatSupport };
+export type { GoldPool, OpenDataBodies, OpenGeneration, CatalogueSource, CatalogueStoreLike, Miss, StoredGeneration, Prepared, Worded, Skin, SkinQuality, CollectionKind, NormPredicate, WearBand, PaintRange, CsfloatItemClass, CsfloatKindsData, CsfloatKindsRefresh, CsfloatSupport };
 export type * from './types.js';
 
 /** How long a key the server did not know is left alone before asking again. */
@@ -115,6 +117,7 @@ export type CatalogueStatus = {
 export class Catalogue {
   private entries = new Map<MatchKey, CatalogueEntry>();
   private collections = new Map<string, CatalogueCollection>();
+  private gold: readonly GoldPool[] = [];
   private searchIndex: Array<{ key: MatchKey; haystack: string; category: string }> = [];
   private misses = new Map<MatchKey, Miss>();
   private revision: string | null = null;
@@ -137,8 +140,11 @@ export class Catalogue {
 
   /** Bring the last stored generation into memory. Never fetches. */
   async open(): Promise<void> {
-    const stored = await this.store.load();
-    if (stored) this.adopt(stored);
+    const [stored, bundled] = await Promise.all([this.store.load(), this.store.bundled()]);
+    // The newer of the two: an update of the app may carry a later release than the last sync did,
+    // and a file from before gold pools existed is replaced by the bundled copy that has them.
+    const newest = stored && bundled && (bundled.revision > stored.revision || stored.goldPools === undefined) ? bundled : stored ?? bundled;
+    if (newest) this.adopt(newest);
     for (const miss of await this.store.loadMisses()) this.misses.set(miss.key, miss);
   }
 
@@ -187,12 +193,14 @@ export class Catalogue {
     }
 
     const collections = await this.source.fetchCollections(null);
+    const gold = await this.source.fetchGoldPools?.();
     const generation: StoredGeneration = {
       revision: index.value.revision,
       fetchedAt: this.now().toISOString(),
       etag: index.etag,
       entries: staged,
-      collections: collections.kind === 'ok' ? collections.value : []
+      collections: collections.kind === 'ok' ? collections.value : [],
+      goldPools: gold?.kind === 'ok' ? gold.value : this.gold
     };
     this.adopt(generation);
     // A key that was missing may exist in this revision; the ones that still do not will be
@@ -219,6 +227,16 @@ export class Catalogue {
 
   collection(id: string | null): CatalogueCollection | null {
     return id === null ? null : this.collections.get(id) ?? null;
+  }
+
+  /** Every entry of the applied generation, for a caller that works over the whole catalogue. */
+  all(): IterableIterator<CatalogueEntry> {
+    return this.entries.values();
+  }
+
+  /** What five Coverts of each collection trade up into. */
+  goldPools(): readonly GoldPool[] {
+    return this.gold;
   }
 
   /**
@@ -523,6 +541,7 @@ export class Catalogue {
   private adopt(generation: StoredGeneration): void {
     this.entries = new Map(generation.entries.map((entry) => [entry.key, entry]));
     this.collections = new Map(generation.collections.map((collection) => [collection.id, collection]));
+    this.gold = generation.goldPools ?? [];
     this.revision = generation.revision;
     this.fetchedAt = generation.fetchedAt;
     this.etag = generation.etag;

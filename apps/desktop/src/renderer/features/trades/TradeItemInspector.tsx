@@ -1,5 +1,5 @@
 import React from 'react';
-import { steamMarketListingUrl } from '@cslytics/catalogue';
+import { steamMarketListingUrl } from '@cratekeep/catalogue';
 import { Badge, Caption, CopyButton, IconButton } from '../../components/ui.js';
 import { Icon } from '../../components/Icon.js';
 import { InspectorHero, InspectorWear } from '../../components/InspectorParts.js';

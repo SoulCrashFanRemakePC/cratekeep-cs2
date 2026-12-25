@@ -21,34 +21,34 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
-      "@cslytics/ports": [
+      "@cratekeep/ports": [
         "packages/ports/src/index.ts"
       ],
-      "@cslytics/engine": [
+      "@cratekeep/engine": [
         "packages/engine/src/index.ts"
       ],
-      "@cslytics/adapters-steam": [
+      "@cratekeep/adapters-steam": [
         "packages/adapters-steam/src/index.ts"
       ],
-      "@cslytics/adapters-csfloat": [
+      "@cratekeep/adapters-csfloat": [
         "packages/adapters-csfloat/src/index.ts"
       ],
-      "@cslytics/catalogue": [
+      "@cratekeep/catalogue": [
         "packages/catalogue/src/index.ts"
       ],
-      "@cslytics/market-data": [
+      "@cratekeep/market-data": [
         "packages/market-data/src/index.ts"
       ],
-      "@cslytics/cslytics-account": [
-        "packages/cslytics-account/src/index.ts"
+      "@cratekeep/demo-steam": [
+        "packages/demo-steam/src/index.ts"
       ],
-      "@cslytics/runtime": [
+      "@cratekeep/runtime": [
         "packages/runtime/src/index.ts"
       ],
-      "@cslytics/runtime/api": [
+      "@cratekeep/runtime/api": [
         "packages/runtime/src/api.ts"
       ],
-      "@cslytics/runtime/lock": [
+      "@cratekeep/runtime/lock": [
         "packages/runtime/src/lock.ts"
       ]
     }

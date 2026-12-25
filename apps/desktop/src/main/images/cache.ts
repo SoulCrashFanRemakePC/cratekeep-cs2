@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
-import { parseCachedImageUrl } from '@cslytics/catalogue';
+import { parseCachedImageUrl } from '@cratekeep/catalogue';
 import type { ImageFetch } from './fetch.js';
 
 /**

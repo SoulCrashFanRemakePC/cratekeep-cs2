@@ -5,9 +5,11 @@ import {
   DEFAULT_CSFLOAT, DEFAULT_CURRENCY,
   DEFAULT_ENGINE,
   DEFAULT_LAUNCH,
-  DEFAULT_PROMPTS,
+  DEFAULT_DESKTOP,
+  DEFAULT_PRICES,
   DEFAULT_SETTINGS,
   DEFAULT_TIME,
+  PRICE_SOURCES,
   engineConnectionSchema,
   settingsSchema,
   timeSettingsSchema,
@@ -17,7 +19,8 @@ import {
   type CurrencySettings,
   type DesktopSettings,
   type EngineConnection,
-  type PromptsSettings,
+  type DesktopIntegration,
+  type PriceSettings,
   type TimeSettings
 } from '../shared/api.js';
 import { THEME_PREFERENCES } from '../shared/themes/index.js';
@@ -96,9 +99,14 @@ export class SettingsStore {
     return this.write({ ...this.settings, engine });
   }
 
-  /** Which prompts are offered at launch, the same way (pricing behind sign-in plan §7.7). */
-  writePrompts(prompts: PromptsSettings): DesktopSettings {
-    return this.write({ ...this.settings, prompts });
+  /** Where prices come from, the same way. */
+  writePrices(prices: PriceSettings): DesktopSettings {
+    return this.write({ ...this.settings, prices });
+  }
+
+  /** Tray, background, autostart and desktop notifications, the same way. */
+  writeDesktop(desktop: DesktopIntegration): DesktopSettings {
+    return this.write({ ...this.settings, desktop });
   }
 
   /** Which time zone dates are printed in, the same way. */
@@ -182,15 +190,20 @@ const storedCsfloat = z.object({
   protection: z.boolean().catch(DEFAULT_CSFLOAT.protection)
 }).catch(DEFAULT_CSFLOAT);
 
-/** A value this build cannot read, such as the `true` an earlier build wrote once the card was answered, is shown. */
-const storedPrompts = z.object({
-  cslyticsSignIn: z.enum(['show', 'hidden']).catch(DEFAULT_PROMPTS.cslyticsSignIn)
-}).catch(DEFAULT_PROMPTS);
+const storedPrices = z.object({ source: z.enum(PRICE_SOURCES).catch(DEFAULT_PRICES.source) }).catch(DEFAULT_PRICES);
+
+const storedDesktop = z.object({
+  tray: z.boolean().catch(DEFAULT_DESKTOP.tray),
+  background: z.boolean().catch(DEFAULT_DESKTOP.background),
+  autostart: z.boolean().catch(DEFAULT_DESKTOP.autostart),
+  notifications: z.boolean().catch(DEFAULT_DESKTOP.notifications)
+}).catch(DEFAULT_DESKTOP);
+
 
 /** A connection this build cannot read is the local engine: the one every desktop always drove. */
 const storedEngine = engineConnectionSchema.catch(DEFAULT_ENGINE);
 
-/** A zone this build's `Intl` does not know follows Windows, as every desktop did before the section existed. */
+/** A zone this build's `Intl` does not know follows the system. */
 const storedTime = timeSettingsSchema.catch(DEFAULT_TIME);
 
 /** Each share on its own: one that is not a percentage costs that share its default, not the other two. */
@@ -213,8 +226,9 @@ export function settingsFrom(raw: unknown): DesktopSettings | null {
     currency: storedCurrency.parse(file.currency ?? {}),
     csfloat: storedCsfloat.parse(file.csfloat ?? {}),
     engine: storedEngine.parse(file.engine ?? {}),
-    prompts: storedPrompts.parse(file.prompts ?? {}),
     time: storedTime.parse(file.time ?? {}),
-    appliedValue: storedAppliedValue.parse(file.appliedValue ?? {})
+    appliedValue: storedAppliedValue.parse(file.appliedValue ?? {}),
+    prices: storedPrices.parse(file.prices ?? {}),
+    desktop: storedDesktop.parse(file.desktop ?? {})
   };
 }

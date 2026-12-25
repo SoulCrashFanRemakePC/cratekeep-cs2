@@ -1,4 +1,4 @@
-import type { RawEconItem } from '@cslytics/ports';
+import type { RawEconItem } from '@cratekeep/ports';
 import { ATTRIBUTE_CANNOT_TRADE, QUALITY_VOLATILE, attributeValue } from './identity.js';
 
 /**

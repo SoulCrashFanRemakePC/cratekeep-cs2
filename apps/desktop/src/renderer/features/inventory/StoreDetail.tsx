@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import type { StorePrecheck } from '@cslytics/engine';
+import type { StorePrecheck } from '@cratekeep/engine';
 import { Button, Caption } from '../../components/ui.js';
 import { Tip } from '../../components/Tip.js';
 import { formatRelative, plural } from '../../lib/labels.js';

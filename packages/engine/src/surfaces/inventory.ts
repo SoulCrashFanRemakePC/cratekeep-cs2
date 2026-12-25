@@ -1,4 +1,4 @@
-import type { AccountId, GcEvent, RawEconItem } from '@cslytics/ports';
+import type { AccountId, GcEvent, RawEconItem } from '@cratekeep/ports';
 import type { EngineContext } from '../kernel/context.js';
 import { groupKey, isSyntheticGcItem } from '../kernel/identity.js';
 import { errorMessage } from '../kernel/support.js';

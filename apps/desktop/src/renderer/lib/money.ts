@@ -1,4 +1,4 @@
-import { currencyById, currencyByCode, formatUnits, type Converted, type Figure, type SteamCurrency } from '@cslytics/market-data';
+import { STEAM_CURRENCIES, currencyById, currencyByCode, formatUnits, type Converted, type Figure, type SteamCurrency } from '@cratekeep/market-data';
 
 /**
  * Every money figure the window prints, in one place, and none without its currency.
@@ -6,9 +6,9 @@ import { currencyById, currencyByCode, formatUnits, type Converted, type Figure,
  * Three grades (money and currency page §2): *observed*, a figure a venue named in that
  * account's native currency; *appraised*, an estimate from the order book in the book's own
  * currency, marked `≈`; *converted*, a figure that went through FX, marked `≈` and carrying the
- * native figure, the rate and its date for the hover. The ISO code is printed on every one of
- * them, because a symbol alone is six Steam currencies, and there is no default currency: a
- * caller that does not know what currency a figure is in says so, and the figure says so too.
+ * native figure, the rate and its date for the hover. The ISO code follows the symbol wherever
+ * two Steam currencies share it, and is left off where Steam gives the symbol to one alone, as it
+ * does `$` (Canada's is `CDN$`) and the euro's. There is no default currency: a caller that does not know what currency a figure is in says so, and the figure says so too.
  *
  * A figure that is sent is never converted (AGENTS.md rule 9, plan D17). Everything here is for
  * what the window shows: a price is typed or pressed in the account's own currency, from a figure
@@ -34,7 +34,9 @@ export function currencyCodeOf(currency: CurrencyRef): string {
   return currencyOf(currency)?.code ?? (typeof currency === 'number' ? `code ${currency}` : currency.toUpperCase());
 }
 
-/** Integer hundredths of a named currency, as Valve prints the number and with the code after it. */
+const SHARED_SYMBOLS = new Set(STEAM_CURRENCIES.filter((entry, _index, all) => all.filter((other) => other.symbol === entry.symbol).length > 1).map((entry) => entry.symbol));
+
+/** Integer hundredths of a named currency, as Valve prints it, with the code after it when the symbol could be another's. */
 export function formatAmount(cents: number | null | undefined, currency: CurrencyRef): string {
   if (cents === null || cents === undefined || !Number.isFinite(cents)) return '—';
   const known = currencyOf(currency);
@@ -45,7 +47,7 @@ export function formatAmount(cents: number | null | undefined, currency: Currenc
   }
   const units = formatUnits(cents, known);
   const symbol = known.symbolFirst ? `${known.symbol}${known.symbolSpaced ? ' ' : ''}${units}` : `${units}${known.symbolSpaced ? ' ' : ''}${known.symbol}`;
-  return `${symbol} ${known.code}`;
+  return SHARED_SYMBOLS.has(known.symbol) ? `${symbol} ${known.code}` : symbol;
 }
 
 /**
@@ -79,7 +81,7 @@ export function formatConverted(converted: Converted): string {
 
 /** What the hover on a converted figure says: where it came from, and at what rate, when. */
 export function conversionNote(converted: Converted): string {
-  return `${formatAmount(converted.native.cents, converted.native.currency)} at ${converted.rate.toPrecision(5)} on ${converted.rateAsOf}, CSlytics daily rate; Steam converts at its own`;
+  return `${formatAmount(converted.native.cents, converted.native.currency)} at ${converted.rate.toPrecision(5)} on ${converted.rateAsOf}, the day's rate; Steam converts at its own`;
 }
 
 /**

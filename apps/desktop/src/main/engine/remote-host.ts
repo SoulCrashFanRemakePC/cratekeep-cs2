@@ -1,4 +1,4 @@
-import { changeNotificationSchema, type ChangeNotification } from '@cslytics/runtime/api';
+import { changeNotificationSchema, type ChangeNotification } from '@cratekeep/runtime/api';
 import { hostPagesSchema, type EngineHostState, type HostPage } from '../../shared/api.js';
 
 /**

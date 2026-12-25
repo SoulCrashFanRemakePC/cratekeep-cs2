@@ -1,4 +1,4 @@
-import type { HoldingAccessories } from '@cslytics/engine';
+import type { HoldingAccessories } from '@cratekeep/engine';
 import type { AppliedValue, NamedAccessory, NamedHoldingAccessories } from '../../shared/accessories.js';
 
 /** As many holdings as one `inventory.accessories` read answers: the largest page there is. */

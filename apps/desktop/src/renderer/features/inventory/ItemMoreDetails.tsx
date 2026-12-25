@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { StoragePageRow } from '@cslytics/engine';
+import type { StoragePageRow } from '@cratekeep/engine';
 import { CopyButton } from '../../components/ui.js';
 import { Icon } from '../../components/Icon.js';
 import { qualityLabel } from '../../lib/format.js';

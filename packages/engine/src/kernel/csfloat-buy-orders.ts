@@ -1,4 +1,4 @@
-import type { CsfloatBuyOrderConstraints } from '@cslytics/ports';
+import type { CsfloatBuyOrderConstraints } from '@cratekeep/ports';
 import type { BuyOrderFilter } from './buy-order-filters.js';
 
 /**

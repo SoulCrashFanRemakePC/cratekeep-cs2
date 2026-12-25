@@ -1,4 +1,4 @@
-import type { AccountId, GcConnectionState, MutationOutcome } from '@cslytics/ports';
+import type { AccountId, GcConnectionState, MutationOutcome } from '@cratekeep/ports';
 import type { Surface } from './evidence.js';
 
 /**

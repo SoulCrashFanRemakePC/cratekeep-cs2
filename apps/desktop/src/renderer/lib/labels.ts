@@ -1,5 +1,5 @@
-import { currencyById } from '@cslytics/market-data';
-import { CSFLOAT_CURRENCY } from '@cslytics/ports';
+import { currencyById } from '@cratekeep/market-data';
+import { CSFLOAT_CURRENCY } from '@cratekeep/ports';
 import type { IconName } from '../components/Icon.js';
 import { COOLDOWN_CAUSE, isHeldForCooldown, isUnsent, isWaitingPriceChange } from '../features/work/work-busy.js';
 import { currencyOf, formatAmount, type CurrencyRef } from './money.js';
@@ -805,7 +805,7 @@ export function looksLikeDate(value: unknown): value is string {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) && !Number.isNaN(new Date(value).getTime());
 }
 
-/** Valve's own symbol for a Steam currency id (`@cslytics/market-data`'s table), or nothing for an unknown one. */
+/** Valve's own symbol for a Steam currency id (`@cratekeep/market-data`'s table), or nothing for an unknown one. */
 export function currencySymbol(currency: number | null | undefined): string {
   return currencyById(currency)?.symbol ?? '';
 }

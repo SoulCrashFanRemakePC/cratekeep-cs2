@@ -1,4 +1,4 @@
-import type { PurgeMode, PurgeResult } from '@cslytics/engine';
+import type { PurgeMode, PurgeResult } from '@cratekeep/engine';
 
 /**
  * Removing or resetting an account, at the one moment it is safe: a freshly started Engine

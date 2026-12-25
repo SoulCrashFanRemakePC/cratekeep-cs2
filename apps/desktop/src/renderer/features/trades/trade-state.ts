@@ -1,7 +1,7 @@
-import type { CsfloatCheck, TradeCsfloatLink, TradeEntry, TradeFlow, TradeItemGroup, TradeItemRow, TradeListRow, TradeOriginClass, TradeOriginKind, TradePreview, TradeRank, TradeStage, TradeSummary } from '@cslytics/engine';
+import type { CsfloatCheck, TradeCsfloatLink, TradeEntry, TradeFlow, TradeItemGroup, TradeItemRow, TradeListRow, TradeOriginClass, TradeOriginKind, TradePreview, TradeRank, TradeStage, TradeSummary } from '@cratekeep/engine';
 import type { IconName } from '../../components/Icon.js';
 import { TRADE_STATUS, formatDateTime, formatUsd, plural, stateLabel, type StateLabel, type Tone } from '../../lib/labels.js';
-export { steamProfileUrl as profileUrl } from '@cslytics/catalogue';
+export { steamProfileUrl as profileUrl } from '@cratekeep/catalogue';
 
 /**
  * What the trades page says about a trade, in words.
@@ -343,10 +343,10 @@ export function describeOrigin(row: Pick<TradeListRow, 'origin' | 'csfloatCheck'
     case 'own-transfer': {
       const from = row.direction === 'RECEIVED' ? names.peer ?? 'another of your accounts' : names.account;
       const to = row.direction === 'RECEIVED' ? names.account : names.peer ?? 'another of your accounts';
-      return { title: 'Transfer by CSlytics', detail: `${from} → ${to}`, icon: 'arrow-left-right', venue: null };
+      return { title: 'Transfer by Cratekeep', detail: `${from} → ${to}`, icon: 'arrow-left-right', venue: null };
     }
     case 'own-accounts':
-      return { title: 'Between your accounts', detail: `With ${names.peer ?? 'another of your accounts'} · not sent by CSlytics`, icon: 'users', venue: null };
+      return { title: 'Between your accounts', detail: `With ${names.peer ?? 'another of your accounts'} · not sent by Cratekeep`, icon: 'users', venue: null };
     default:
       return { title: 'Other', detail: row.csfloatCheck ? CSFLOAT_CHECK[row.csfloatCheck] : null, icon: 'globe', venue: null };
   }

@@ -11,10 +11,14 @@ import type { VenueId } from './marketplaces.js';
 export const SECTION_IDS = [
   'portfolio',
   'inventory',
+  'crates',
   'trades',
+  'market',
   'items',
   'listings',
   'buy-orders',
+  'tradeups',
+  'profit',
   'records',
   'store',
   'settings',
@@ -36,8 +40,8 @@ export const RECORD_TABS = ['orders', 'history', 'trades', 'ledger'] as const;
 export type RecordTab = (typeof RECORD_TABS)[number];
 
 /**
- * The pages of Settings: this desktop's (general, the CSlytics sign-in, the engine host), an
+ * The pages of Settings: this desktop's (general, the engine host), an
  * account's overview, and one per marketplace, named by its id in `MARKETPLACES`. A page that
  * offers to set up a venue opens its page by that id.
  */
-export type SettingsPage = 'general' | 'cslytics' | 'engine' | 'overview' | VenueId;
+export type SettingsPage = 'general' | 'engine' | 'overview' | VenueId;

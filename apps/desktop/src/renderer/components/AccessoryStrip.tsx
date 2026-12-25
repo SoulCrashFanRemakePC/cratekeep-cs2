@@ -1,5 +1,5 @@
 import React from 'react';
-import { resizedImageUrl } from '@cslytics/catalogue';
+import { resizedImageUrl } from '@cratekeep/catalogue';
 import type { AppliedValue, NamedAccessory } from '../../shared/accessories.js';
 import { Thumbnail } from './ui.js';
 import { Tip } from './Tip.js';

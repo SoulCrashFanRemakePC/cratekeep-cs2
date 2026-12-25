@@ -9,7 +9,7 @@ import type {
   CsfloatCredentialRef,
   CsfloatReadResult,
   MutationOutcome
-} from '@cslytics/ports';
+} from '@cratekeep/ports';
 import { CsfloatTransport, requireKey } from './transport.js';
 import { id as digits, mutationResult, readResult, record, timestamp } from './outcome.js';
 

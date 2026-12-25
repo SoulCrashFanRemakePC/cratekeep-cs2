@@ -9,7 +9,7 @@ import { resolve } from 'node:path';
  * stale owner is reclaimed. An implementation that always reclaims (or never does) fails
  * one of those two assertions.
  *
- * It is its own entry point (`@cslytics/runtime/lock`) because a supervisor reaps a dead
+ * It is its own entry point (`@cratekeep/runtime/lock`) because a supervisor reaps a dead
  * runtime's lock without loading the engine, and `node:sqlite` with it, into its own process.
  */
 export function acquireRuntimeLock(path: string): number {

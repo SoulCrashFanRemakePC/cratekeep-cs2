@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { MarketplaceStatus } from '@cslytics/engine';
+import type { MarketplaceStatus } from '@cratekeep/engine';
 import type { AccountLaunch } from '../../../shared/api.js';
 import { engine } from '../../lib/engine.js';
 import type { AccountCard } from '../accounts/account-card.js';
@@ -18,7 +18,8 @@ import { CurrencyPanel } from './CurrencyPanel.js';
 import { TimeZonePanel } from './TimeZonePanel.js';
 import { AccountOverview } from './AccountOverview.js';
 import { CsfloatAccountPage } from './CsfloatAccountPage.js';
-import { CslyticsAccountPage } from './CslyticsAccountPage.js';
+import { DesktopPanel } from './DesktopPanel.js';
+import { PricesPanel } from './PricesPanel.js';
 import { EngineHostPanel } from './EngineHostPanel.js';
 import { SteamAccountPage } from './SteamAccountPage.js';
 
@@ -38,15 +39,13 @@ import { SteamAccountPage } from './SteamAccountPage.js';
 export type { SettingsPage };
 
 const DESKTOP_PAGES: ReadonlyArray<{ id: SettingsPage; label: string; icon: IconName }> = [
-  { id: 'general', label: 'General', icon: 'sliders' },
-  { id: 'cslytics', label: 'CSlytics account', icon: 'user' },
-  { id: 'engine', label: 'Engine host', icon: 'globe' }
+  { id: 'general', label: 'General', icon: 'sliders' }
 ];
 const ACCOUNT_PAGES: ReadonlyArray<{ id: SettingsPage; label: string; icon?: IconName; venue?: VenueId }> = [
   { id: 'overview', label: 'Overview', icon: 'user' },
   ...MARKETPLACES.map((market) => ({ id: market.id, label: market.label, venue: market.id }))
 ];
-const PAGE_KEY = 'cslytics.settings.page';
+const PAGE_KEY = 'cratekeep.settings.page';
 
 function isAccountPage(page: SettingsPage): boolean {
   return ACCOUNT_PAGES.some((entry) => entry.id === page);
@@ -197,7 +196,9 @@ export function SettingsView({
         {page === 'general' ? (
           <>
             <AppearancePanel />
+            <PricesPanel />
             <CurrencyPanel />
+            <DesktopPanel />
             <TimeZonePanel />
             <Panel>
               <div className="panel-body stack">
@@ -214,7 +215,6 @@ export function SettingsView({
           </>
         ) : null}
 
-        {page === 'cslytics' ? <CslyticsAccountPage /> : null}
         {page === 'engine' ? <EngineHostPanel /> : null}
 
         {isAccountPage(page) && account === null ? (

@@ -1,4 +1,4 @@
-import { convert, type FxRates } from '@cslytics/market-data';
+import { convert, type FxRates } from '@cratekeep/market-data';
 import { buyerCentsOf, venueCurrency, type StagedEntry, type StagedRow, type Venue } from '../../components/listing-workspace-store.js';
 import { currencyCodeOf, formatAmount, formatConverted } from '../../lib/money.js';
 import { feeTermsNow } from '../../lib/wallet-minimums.js';

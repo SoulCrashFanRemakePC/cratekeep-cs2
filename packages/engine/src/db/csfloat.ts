@@ -1,4 +1,4 @@
-import { CSFLOAT_CURRENCY, type CsfloatBuyOrder, type CsfloatListing, type CsfloatListingItem, type CsfloatStatedListing, type CsfloatTrade } from '@cslytics/ports';
+import { CSFLOAT_CURRENCY, type CsfloatBuyOrder, type CsfloatListing, type CsfloatListingItem, type CsfloatStatedListing, type CsfloatTrade } from '@cratekeep/ports';
 import type { EngineDatabase, ObservationRow } from './database.js';
 import { MarketplaceStore } from './marketplace.js';
 import { isSettled, type WorkStepRow } from './work.js';
@@ -9,7 +9,7 @@ import { CSFLOAT_ANSWER_GUARD_MS, PRICE_ANSWER_CONTRADICTED } from '../kernel/pr
 
 /**
  * CSFloat prices in US dollars, stored as Steam's `ECurrencyCode` (`CSFLOAT_CURRENCY`, from the one
- * currency table in `@cslytics/ports`) so one currency vocabulary covers both venues and the host
+ * currency table in `@cratekeep/ports`) so one currency vocabulary covers both venues and the host
  * needs one formatter rather than one per venue.
  */
 export { CSFLOAT_CURRENCY };

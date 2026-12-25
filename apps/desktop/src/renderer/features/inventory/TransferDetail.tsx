@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { TransferPreview } from '@cslytics/engine';
+import type { TransferPreview } from '@cratekeep/engine';
 import { Button, Caption, Field, Select } from '../../components/ui.js';
 import { Icon } from '../../components/Icon.js';
 import { engine } from '../../lib/engine.js';

@@ -50,10 +50,10 @@ export const NOTIFICATION_KINDS = {
     shape: 'condition',
     severity: 'warn',
     icon: 'wifi-off',
-    title: 'Cannot connect to the CSlytics API',
+    title: 'Cannot read the item list',
     body: {
-      withRevision: 'Check your network settings. Names already on screen are from the last successful download.',
-      withoutRevision: 'Check your network settings. Item names and images will appear once the catalogue can be reached.'
+      withRevision: 'Check your connection. Names already on screen are from the last download.',
+      withoutRevision: 'Check your connection. Names and pictures appear once the list can be read.'
     },
     action: null
   },
@@ -118,33 +118,6 @@ export const NOTIFICATION_KINDS = {
     title: 'A buy order was filled',
     body: 'Steam filled one of your buy orders. The item is in your inventory once the next inventory read shows it.',
     action: { label: 'Open Inventory', route: { section: 'inventory' } }
-  },
-  // This build, from `release.status` (desktop release plan §4, §5). The reasons a rule gives are
-  // the release host's words, so they are shown under Settings › General › About and not here:
-  // every sentence in this file is one this repository wrote.
-  'release.update-ready': {
-    shape: 'condition',
-    severity: 'info',
-    icon: 'download',
-    title: 'An update is ready',
-    body: 'It installs when you quit CSlytics, or now from Settings.',
-    action: { label: 'Open Settings', route: { section: 'settings' } }
-  },
-  'release.retired': {
-    shape: 'condition',
-    severity: 'error',
-    icon: 'ban',
-    title: 'This version of CSlytics can no longer trade',
-    body: 'Listing, delisting, transfers and storage moves are refused until you update. Everything you own is still shown.',
-    action: { label: 'See why', route: { section: 'settings' } }
-  },
-  'release.paused': {
-    shape: 'condition',
-    severity: 'warn',
-    icon: 'pause',
-    title: 'Some actions are paused in this version',
-    body: 'An update brings them back. Settings says which and why.',
-    action: { label: 'See which', route: { section: 'settings' } }
   }
 } as const satisfies Record<string, NotificationKind>;
 

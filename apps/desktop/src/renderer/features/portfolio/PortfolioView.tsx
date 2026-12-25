@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { CSFLOAT_CURRENCY } from '@cslytics/ports';
+import { CSFLOAT_CURRENCY } from '@cratekeep/ports';
 import type { AccountHoldings } from '../../lib/types.js';
 import type { AccountFigures, ObservedKey, PortfolioValuation } from '../../../shared/market.js';
 import { aggregate, freshness, heldCounts, quantity, share } from '../../lib/portfolio.js';

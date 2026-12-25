@@ -11,7 +11,7 @@ import {
   type CsfloatStatedListing,
   type CsfloatStallResult,
   type MutationOutcome
-} from '@cslytics/ports';
+} from '@cratekeep/ports';
 import { CsfloatTransport, requireKey, type CsfloatResponse, type CsfloatTransportResult } from './transport.js';
 import { mutationResult, readResult, record } from './outcome.js';
 

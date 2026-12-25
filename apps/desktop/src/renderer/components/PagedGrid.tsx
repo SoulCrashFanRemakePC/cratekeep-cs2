@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { PageEnvelope } from '@cslytics/engine';
+import type { PageEnvelope } from '@cratekeep/engine';
 import { Button, Empty, Notice, Skeleton } from './ui.js';
 
 /**

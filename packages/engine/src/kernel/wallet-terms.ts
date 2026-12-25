@@ -1,4 +1,4 @@
-import type { FeeTerms } from '@cslytics/ports';
+import type { FeeTerms } from '@cratekeep/ports';
 import type { EngineDatabase } from '../db/database.js';
 
 /**
@@ -6,7 +6,7 @@ import type { EngineDatabase } from '../db/database.js';
  *
  * Steam states each wallet's minimum fee and price with the wallet (`wallet_market_minimum`), and
  * a wallet read keeps what it learned (`wallet_snapshot.market_minimum_cents`). A figure the engine
- * makes now is made with that statement; the fee table in `@cslytics/ports` answers only for a
+ * makes now is made with that statement; the fee table in `@cratekeep/ports` answers only for a
  * wallet whose reads have learned none. Money dated in the past is not asked through here: a sale
  * keeps the minimum of its own time, which only the table knows.
  */

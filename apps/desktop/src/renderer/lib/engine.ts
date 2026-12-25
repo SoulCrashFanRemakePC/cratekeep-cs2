@@ -1,5 +1,4 @@
 import type { ChangeNotification, EngineCommand } from '../../shared/api.js';
-import type { CslyticsStatus } from '@cslytics/cslytics-account';
 import { RESPONSE_DEADLINE_MS, type QrState } from '../features/accounts/login-machine.js';
 import type {
   AccountConnection,
@@ -79,7 +78,7 @@ export type SavedAccount = {
 
 export class DesktopBridgeUnavailableError extends Error {
   constructor() {
-    super('The desktop connection is unavailable. Restart the CSlytics desktop app; no Steam request was made.');
+    super('The desktop connection is unavailable. Restart Cratekeep; no Steam request was made.');
     this.name = 'DesktopBridgeUnavailableError';
   }
 }
@@ -138,26 +137,18 @@ export type AccountClearOutcome = import('../../main/runtime/account-clear.js').
 export const engine = {
   storeSheet: (accountId: string) => invoke<import('../../main/store-names.js').EnrichedStoreSheet | null>({ type: 'store.sheet', accountId }),
   storeRefresh: (accountId: string) => invoke<import('../../main/store-names.js').EnrichedStoreSheet | null>({ type: 'store.refresh', accountId }),
-  storePurchases: (accountId: string, cursor?: string) => invoke<import('@cslytics/engine').StorePurchasePage>({ type: 'store.purchases', accountId, ...(cursor ? { cursor } : {}) }),
+  storePurchases: (accountId: string, cursor?: string) => invoke<import('@cratekeep/engine').StorePurchasePage>({ type: 'store.purchases', accountId, ...(cursor ? { cursor } : {}) }),
   storeBuy: (request: { commandId: string; accountId: string; lines: Array<{ entryKey: string; quantity: number; unitPriceCents: number }> }) =>
-    invoke<import('@cslytics/engine').StorePurchaseView | null>({ type: 'store.buy', commandId: request.commandId, accountId: request.accountId, lines: request.lines }),
-  storeCancel: (accountId: string, purchaseId: string) => invoke<import('@cslytics/engine').StorePurchaseView | null>({ type: 'store.cancel', accountId, purchaseId }),
-  storeContinue: (accountId: string, purchaseId: string) => invoke<import('@cslytics/engine').StorePurchaseView | null>({ type: 'store.continue', accountId, purchaseId }),
-  csfloatOverview: (accountId: string) => invoke<import('@cslytics/engine').CsfloatOverview>({type:'csfloat.overview',accountId}),
-  csfloatRefresh: (accountId: string, eligibility = false) => invoke<import('@cslytics/engine').CsfloatOverview>({type:'csfloat.refresh',accountId,eligibility}),
+    invoke<import('@cratekeep/engine').StorePurchaseView | null>({ type: 'store.buy', commandId: request.commandId, accountId: request.accountId, lines: request.lines }),
+  storeCancel: (accountId: string, purchaseId: string) => invoke<import('@cratekeep/engine').StorePurchaseView | null>({ type: 'store.cancel', accountId, purchaseId }),
+  storeContinue: (accountId: string, purchaseId: string) => invoke<import('@cratekeep/engine').StorePurchaseView | null>({ type: 'store.continue', accountId, purchaseId }),
+  csfloatOverview: (accountId: string) => invoke<import('@cratekeep/engine').CsfloatOverview>({type:'csfloat.overview',accountId}),
+  csfloatRefresh: (accountId: string, eligibility = false) => invoke<import('@cratekeep/engine').CsfloatOverview>({type:'csfloat.refresh',accountId,eligibility}),
   csfloatProtection: (enabled: boolean) => invoke<void>({type:'csfloat.protection',enabled}),
-  // This build, its updates and the stop switch; answered by main (desktop release plan §4).
-  releaseStatus: () => invoke<import('../../shared/release.js').ReleaseStatus>({ type: 'release.status' }),
-  checkForUpdate: () => invoke<import('../../shared/release.js').ReleaseStatus>({ type: 'release.check' }),
-  installUpdate: () => invoke<import('../../shared/release.js').ReleaseStatus>({ type: 'release.install' }),
-  // What changed, on cslytics.com/changelog: the version waiting to install if there is one, else this one. Opened by main.
-  openReleaseNotes: () => invoke<import('../../shared/release.js').ReleaseStatus>({ type: 'release.notes' }),
-  // The optional CSlytics sign-in, answered by main. Each answers with the account's status, never a token.
-  cslyticsStatus: () => invoke<CslyticsStatus>({ type: 'cslytics.status' }),
-  cslyticsSignIn: () => invoke<CslyticsStatus>({ type: 'cslytics.signIn' }),
-  cslyticsCancelSignIn: () => invoke<CslyticsStatus>({ type: 'cslytics.cancelSignIn' }),
-  cslyticsVerify: () => invoke<CslyticsStatus>({ type: 'cslytics.verify' }),
-  cslyticsSignOut: () => invoke<CslyticsStatus>({ type: 'cslytics.signOut' }),
+  /** This build, the machine it runs on and how sign-ins are protected; answered by main. */
+  setPrices: (prices: import('../../shared/api.js').PriceSettings) => invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.prices', prices }),
+  setDesktop: (desktop: import('../../shared/api.js').DesktopIntegration) => invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.desktop', desktop }),
+  appInfo: () => invoke<import('../../shared/app-info.js').AppInfo>({ type: 'app.info' }),
   // This desktop's preferences, answered by main from `settings.json`.
   settings: () => invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.read' }),
   writeAppearance: (appearance: import('../../shared/api.js').AppearanceSettings) =>
@@ -165,12 +156,10 @@ export const engine = {
   /** What this desktop does with one account when it opens; answers with the settings as stored. */
   writeLaunch: (accountId: string, launch: import('../../shared/api.js').AccountLaunch) =>
     invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.launch', accountId, launch }),
-  writePrompts: (prompts: import('../../shared/api.js').PromptsSettings) =>
-    invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.prompts', prompts }),
   /** The currency section whole: the base code and the account-pages toggle. */
   writeCurrency: (currency: import('../../shared/api.js').CurrencySettings) =>
     invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.currency', currency }),
-  /** Which time zone dates are printed in: an IANA name, or null to follow Windows. */
+  /** Which time zone dates are printed in: an IANA name, or null to follow the system. */
   writeTime: (time: import('../../shared/api.js').TimeSettings) =>
     invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.time', time }),
   /** The three shares the applied-value estimate is made from, whole. */
@@ -194,8 +183,8 @@ export const engine = {
   // formats these figures and computes none of them.
   readValuation: (accountIds: readonly string[]) =>
     invoke<import('../../shared/market.js').PortfolioValuation>({ type: 'portfolio.valuation', accountIds: [...accountIds] }),
-  marketStatus: () => invoke<import('@cslytics/market-data').SchedulerStatus>({ type: 'market.status' }),
-  marketFx: () => invoke<import('@cslytics/market-data').FxRates | null>({ type: 'market.fx' }),
+  marketStatus: () => invoke<import('@cratekeep/market-data').SchedulerStatus>({ type: 'market.status' }),
+  marketFx: () => invoke<import('@cratekeep/market-data').FxRates | null>({ type: 'market.fx' }),
   /** What the accounts were worth over a range, as main's record draws it: the series, added and converted. */
   readHistory: (accountIds: readonly string[], range: import('../../shared/market.js').HistoryRange) =>
     invoke<import('../../shared/market.js').ValuationHistory>({ type: 'portfolio.history', accountIds: [...accountIds], range }),
@@ -261,16 +250,16 @@ export const engine = {
    * a secret in the renderer's reach forever after (plan CSF-03).
    */
   connectMarketplace: (accountId: string, apiKey: string) =>
-    invoke<import('@cslytics/engine').ConnectResult>({ type: 'marketplace.connect', accountId, venue: 'csfloat', apiKey }),
+    invoke<import('@cratekeep/engine').ConnectResult>({ type: 'marketplace.connect', accountId, venue: 'csfloat', apiKey }),
   disconnectMarketplace: (accountId: string, mode: 'disconnect' | 'forget') =>
-    invoke<import('@cslytics/engine').MarketplaceStatus>({ type: 'marketplace.disconnect', accountId, venue: 'csfloat', mode }),
+    invoke<import('@cratekeep/engine').MarketplaceStatus>({ type: 'marketplace.disconnect', accountId, venue: 'csfloat', mode }),
   marketplaceStatus: (accountId: string) =>
-    invoke<import('@cslytics/engine').MarketplaceStatus>({ type: 'marketplace.status', accountId, venue: 'csfloat' }),
+    invoke<import('@cratekeep/engine').MarketplaceStatus>({ type: 'marketplace.status', accountId, venue: 'csfloat' }),
   refreshMarketplace: (accountId: string) =>
-    invoke<import('@cslytics/engine').MarketplaceStatus>({ type: 'marketplace.refresh', accountId, venue: 'csfloat' }),
+    invoke<import('@cratekeep/engine').MarketplaceStatus>({ type: 'marketplace.refresh', accountId, venue: 'csfloat' }),
   /** Away or public, at the venue. What comes back is `/me` read again, so a switch shows the read-back. */
   updateMarketplaceStall: (accountId: string, patch: { away?: boolean; stallPublic?: boolean }) =>
-    invoke<import('@cslytics/engine').MarketplaceStatus>({ type: 'marketplace.stall', accountId, venue: 'csfloat', ...patch }),
+    invoke<import('@cratekeep/engine').MarketplaceStatus>({ type: 'marketplace.stall', accountId, venue: 'csfloat', ...patch }),
 
   listAccounts: () =>
     invoke<SavedAccount[]>({ type: 'accounts.list' }),

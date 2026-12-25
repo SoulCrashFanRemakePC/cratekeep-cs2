@@ -1,4 +1,4 @@
-import type { AccountId, CredentialVault, CsfloatCredentialRef, CsfloatInventoryPort, CsfloatListingItem } from '@cslytics/ports';
+import type { AccountId, CredentialVault, CsfloatCredentialRef, CsfloatInventoryPort, CsfloatListingItem } from '@cratekeep/ports';
 import { CsfloatTransport, requireKey } from './transport.js';
 import { readResult } from './outcome.js';
 import { readListingItem } from './listings.js';

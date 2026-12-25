@@ -1,4 +1,4 @@
-import type { TradeAsset } from '@cslytics/ports';
+import type { TradeAsset } from '@cratekeep/ports';
 import type { EngineDatabase, ObservationRow } from './database.js';
 import { WorkStore, isSettled, type TransferDetailRow, type WorkStepRow } from './work.js';
 

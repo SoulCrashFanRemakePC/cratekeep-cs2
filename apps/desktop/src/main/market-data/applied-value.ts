@@ -1,4 +1,4 @@
-import { convert, unitPrice, type Figure, type FxRates, type StoredPrice } from '@cslytics/market-data';
+import { convert, unitPrice, type Figure, type FxRates, type StoredPrice } from '@cratekeep/market-data';
 import { baseCurrencyOf, type AppliedValueSettings, type DesktopSettings } from '../../shared/api.js';
 import type { AppliedValue, AppliedValuePart, NamedAccessory, NamedHoldingAccessories } from '../../shared/accessories.js';
 
@@ -6,20 +6,10 @@ import type { AppliedValue, AppliedValuePart, NamedAccessory, NamedHoldingAccess
  * A reference price on each sticker, patch and charm applied to an item, and what the stickers and
  * the charm are estimated to add to the item they are on.
  *
- * The reference price is the one the portfolio gives the same name held as an item of its own: the
- * mid of the book in CSlytics's hourly snapshot, in US dollars, converted once to the base currency
- * for showing. Nothing is read for it. The snapshot is already on this computer and covers
- * stickers, patches, charms and sticker slabs by market name, so a page of items costs one read of
- * the cache and no request, and nothing an account holds is named to anyone. Without a snapshot
- * this desktop may price from (no sign-in, no feature, a generation too old) nothing has a
- * reference price, and the window shows what it showed before.
- *
- * Steam's book is not a price for everything. Its market holds no listing above its price ceiling,
- * so a sticker that sells for more elsewhere has buy orders here and nothing listed. In the snapshot
- * of 2026-11-23, 168 of 10,433 stickers had no listing, and the dearest of them were the Katowice
- * 2014 holos, each with a buy order near the ceiling and no sale in thirty days. For such a name
- * the highest buy order is carried as what it is, a floor (`ReferencePrice`), and the estimate
- * leaves the sticker out. A reference price for those has to come from a venue that lists them.
+ * The reference price is what the chosen price source lists the same name at when it is held as an
+ * item of its own, in US dollars, converted once to the base currency for showing. Nothing is read
+ * for it: the lists are already on this computer, so a page of items costs one read of the cache and
+ * no request, and nothing an account holds is named to anyone.
  *
  * What is applied is worth less than its reference price, because a sticker cannot be moved to
  * another item. We measured what buyers paid on top of the plain item, on sales in October and
@@ -30,14 +20,14 @@ import type { AppliedValue, AppliedValuePart, NamedAccessory, NamedHoldingAccess
  * neither is modelled. So the estimate is shown beside what it describes and enters no total.
  */
 
-/** The snapshot's one currency (`PriceSnapshot.currency`). */
+/** Every marketplace list is kept in US dollars. */
 const SNAPSHOT_CURRENCY = 'USD';
 
 /** How many of one sticker make an item "four of the same", the case buyers pay the larger share for. */
 export const SAME_STICKER_COUNT = 4;
 
 export type AppliedPricing = {
-  /** The snapshot's rows for these market names; empty when no snapshot may price anything now (`MarketDataHost.coveredRows`). */
+  /** The list's rows for these market names; empty when no list may price anything now (`MarketDataHost.listed`). */
   rows: (names: readonly string[]) => ReadonlyMap<string, StoredPrice>;
   fx: () => FxRates | null;
   settings: () => DesktopSettings;

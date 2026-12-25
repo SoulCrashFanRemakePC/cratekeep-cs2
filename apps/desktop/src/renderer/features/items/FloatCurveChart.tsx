@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { CurveDoc, CurveVertex } from '@cslytics/market-data';
+import type { CurveDoc, CurveVertex } from '@cratekeep/market-data';
 import { IconButton, Thumbnail } from '../../components/ui.js';
 import { Icon } from '../../components/Icon.js';
 import { VenueMark } from '../../components/VenueMark.js';

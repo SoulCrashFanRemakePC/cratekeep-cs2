@@ -69,7 +69,7 @@ function ThemeOption({ id, checked, disabled, onChoose }: {
   onChoose: () => void;
 }): React.JSX.Element {
   const system = id === 'system';
-  const label = system ? 'Match Windows' : THEMES[id].label;
+  const label = system ? 'Match the desktop' : THEMES[id].label;
   const icon: IconName = system ? 'monitor' : THEME_ICONS[id] ?? (THEMES[id].scheme === 'light' ? 'sun' : 'moon');
   return (
     <label className="theme-option" data-checked={checked} data-disabled={disabled || undefined}>
@@ -83,7 +83,7 @@ function ThemeOption({ id, checked, disabled, onChoose }: {
         onChange={onChoose}
       />
       {system ? (
-        // Both halves of the choice, side by side: whichever Windows is set to is what shows.
+        // Both halves of the choice, side by side: whichever the desktop is set to is what shows.
         <span className="theme-preview-pair">
           <ThemePreview theme={THEMES[SYSTEM_THEMES.dark]} />
           <ThemePreview theme={THEMES[SYSTEM_THEMES.light]} />

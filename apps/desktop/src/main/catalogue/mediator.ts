@@ -3,7 +3,7 @@ import {
   Catalogue,
   CatalogueStore,
   CsfloatKinds,
-  HttpCatalogueSource,
+  OpenCatalogueSource,
   commodityMatchKey,
   displayName,
   marketHashName,
@@ -25,9 +25,9 @@ import {
   type CsfloatSupport,
   type MatchKey,
   type SyncOutcome
-} from '@cslytics/catalogue';
-import { WEAR_TIERS } from '@cslytics/ports';
-import type { AppliedAccessory, AppliedKit, AppliedRequirement } from '@cslytics/engine';
+} from '@cratekeep/catalogue';
+import { WEAR_TIERS } from '@cratekeep/ports';
+import type { AppliedAccessory, AppliedKit, AppliedRequirement } from '@cratekeep/engine';
 import type { AccessoryFamily, NamedAccessory } from '../../shared/accessories.js';
 import type { CollectionRef, CollectionTile, ItemQuality, SkinPage, SkinTile } from '../../shared/market.js';
 import { buyOrderMatches, floatWindow, type BuyOrderFacets, type ResolvedBuyOrderFilter } from './buy-order-match.js';
@@ -208,10 +208,10 @@ export class CatalogueMediator {
   /** Which kinds CSFloat trades, kept beside the catalogue and read with it. */
   readonly csfloat: CsfloatKinds;
 
-  constructor(userDataDirectory: string, source?: CatalogueSource, csfloatSchemaFetch?: typeof fetch) {
+  constructor(userDataDirectory: string, source?: CatalogueSource, csfloatSchemaFetch?: typeof fetch, bundle: string | null = null) {
     this.catalogue = new Catalogue(
-      source ?? new HttpCatalogueSource(),
-      new CatalogueStore(join(userDataDirectory, 'catalogue'))
+      source ?? new OpenCatalogueSource(),
+      new CatalogueStore(join(userDataDirectory, 'catalogue'), bundle)
     );
     this.csfloat = new CsfloatKinds(join(userDataDirectory, 'catalogue'), csfloatSchemaFetch);
   }
@@ -433,6 +433,11 @@ export class CatalogueMediator {
       const entry = this.entryByName(row.hashName);
       return { ...row, imageUrl: entry ? cachedImageUrl(entry.image) : null };
     });
+  }
+
+  /** The entries a list of market names are, for whoever draws them; a name the catalogue does not hold is left out. */
+  entriesByName(names: readonly string[]): Array<[string, CatalogueEntry]> {
+    return names.flatMap((name): Array<[string, CatalogueEntry]> => { const entry = this.entryByName(name); return entry ? [[name, entry]] : []; });
   }
 
   /** The catalogue entry a market name is, less its wear tier; `undefined` for a name it does not hold. */

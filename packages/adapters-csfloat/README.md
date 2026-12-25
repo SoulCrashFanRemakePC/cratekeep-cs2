@@ -1,8 +1,8 @@
-# `@cslytics/adapters-csfloat`
+# `@cratekeep/adapters-csfloat`
 
 Real CSFloat. The user's own developer key, and the routes it opens.
 
-Imports `@cslytics/ports` and nothing else. Never the engine, never an Oracle, never the Steam
+Imports `@cratekeep/ports` and nothing else. Never the engine, never an Oracle, never the Steam
 adapter — the shared `CredentialVault` moved into `ports` precisely so this package would not
 have to reach for it through `adapters-steam`.
 

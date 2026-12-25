@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { NotificationApi } from '../NotificationProvider.js';
 
 /**
- * The first producer: "Cannot connect to the CSlytics API".
+ * The first producer: "Cannot read the item list".
  *
  * Main syncs the catalogue at launch and answers `catalogue.status`, whose `stale` is true from a
  * failed sync until the next success — exactly the lifetime of the condition. The read repeats on

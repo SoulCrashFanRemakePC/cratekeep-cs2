@@ -1,6 +1,6 @@
 import { DatabaseSync, type StatementSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
-import type { AccountId } from '@cslytics/ports';
+import type { AccountId } from '@cratekeep/ports';
 import type { CommandAuthority, CommandMemberState } from './alphabets.js';
 import { applySchema, existingVersion, SchemaNewerThanAppError, SCHEMA_VERSION } from './index.js';
 import { backupBeforeUpgrade } from './backup.js';

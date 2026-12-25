@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { BookLevel, StoredBook } from '@cslytics/market-data';
+import type { BookLevel, StoredBook } from '@cratekeep/market-data';
 import type { ItemCurve, ItemHistory, ItemPage, ItemVariants } from '../../../shared/market.js';
 import { Tip } from '../../components/Tip.js';
 import { Empty, Notice, Panel, PanelHeader, Pill, Segmented, Skeleton } from '../../components/ui.js';
@@ -365,7 +365,7 @@ export function CurvePanel({ name, variants, venue, staged = NO_STAGED }: {
       <PanelHeader
         title={venue === 'csfloat' ? 'CSFloat float curve' : 'Steam float curve'}
         mark={<VenueMark venue={venue} size={16} decorative />}
-        subtitle={own ? <span title={own.computedAt ? `Computed ${formatDateTime(own.computedAt)} by CSlytics from ${own.venue === 'steam' ? 'Steam' : 'CSFloat'} listings` : undefined}>{own.currency}{own.computedAt ? ` · ${freshness(own.computedAt, new Date()).label}` : ''}</span> : null}
+        subtitle={own ? <span title={own.computedAt ? `Computed ${formatDateTime(own.computedAt)} here, from ${own.venue === 'steam' ? 'Steam' : 'CSFloat'} listings` : undefined}>{own.currency}{own.computedAt ? ` · ${freshness(own.computedAt, new Date()).label}` : ''}</span> : null}
       />
       <div className="panel-body" data-testid="item-curve" data-state={state} data-venue={venue}>
         {state === 'loading' ? <ChartSkeleton testId="item-curve-skeleton" height={300} /> : null}

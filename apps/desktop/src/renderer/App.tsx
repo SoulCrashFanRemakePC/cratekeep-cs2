@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MarketplaceStatus } from '@cslytics/engine';
+import type { MarketplaceStatus } from '@cratekeep/engine';
 import { DEFAULT_SETTINGS, ENGINE_HOST_SURFACE, launchFor, type AccountLaunch, type DesktopSettings, type EngineStatus, type HostPage } from '../shared/api.js';
 import { engine, listAccountsWhenReady, type RefreshStatusRow } from './lib/engine.js';
 import { launchConnect } from './lib/launch.js';
@@ -18,11 +18,6 @@ import { PortfolioPage } from './features/portfolio/PortfolioPage.jsx';
 import { ItemsView } from './features/items/ItemsView.jsx';
 import type { FilterChip } from './components/filter-grammar.js';
 import type { CsfloatReach } from './features/items/CsfloatPanels.js';
-import { SignInPrompt } from './features/onboarding/SignInPrompt.js';
-import { CslyticsIndicator } from './components/CslyticsIndicator.js';
-import { Walled } from './components/SignInLock.js';
-import { useCslytics } from './lib/cslytics.js';
-import { FEATURE_PORTFOLIO, FEATURE_STEAM_MARKET, lockReason, type Feature } from '../shared/command-access.js';
 import { stagedUnits } from './features/items/staged-marks.js';
 import { SignIn } from './features/accounts/SignIn.jsx';
 import { AccountBar } from './features/accounts/AccountBar.jsx';
@@ -50,6 +45,11 @@ import { RECORD_TABS, SECTION_IDS, type RecordTab, type Section } from './lib/se
 import { checkExtensions, extensionSection, extensions, type ExtensionSection } from './lib/extensions.js';
 import { setUpByAccount, type VenueId } from './lib/marketplaces.js';
 import { TradesView } from './features/trades/TradesView.js';
+import { CratesView } from './features/crates/CratesView.js';
+import { MarketView } from './features/market/MarketView.js';
+import { TradeUpsView } from './features/tradeups/TradeUpsView.js';
+import { ProfitView } from './features/profit/ProfitView.js';
+import { CommandPalette, type PaletteAction } from './components/CommandPalette.js';
 import { useTradesWaiting } from './features/trades/use-trades-waiting.js';
 import { HostPageView } from './features/host/HostPageView.js';
 import { formatClock, useTimeZone } from './lib/time.js';
@@ -73,14 +73,18 @@ type SectionEntry = {
  * happened. Moving items, listing them and moving them between accounts all start from Inventory.
  */
 const SECTIONS: ReadonlyArray<SectionEntry> = [
-  { id: 'portfolio', label: 'Portfolio', icon: 'dashboard', perAccount: false, group: 'Overview', blurb: 'Everything observed across your accounts' },
-  { id: 'inventory', label: 'Inventory', icon: 'package', perAccount: false, group: 'Overview', blurb: 'Items by name, wherever they are' },
-  { id: 'trades', label: 'Trades', icon: 'arrow-left-right', perAccount: false, group: 'Overview', blurb: 'Current and past trades, and what each was for' },
-  { id: 'items', label: 'Items', icon: 'trending-up', perAccount: false, group: 'Overview', blurb: 'Any market item: its order book, its price history and its float curve' },
-  { id: 'listings', label: 'Listings', icon: 'layers', perAccount: false, group: 'Markets', blurb: 'Everything listed, on every account and venue' },
-  { id: 'buy-orders', label: 'Buy orders', icon: 'shopping-cart', perAccount: false, group: 'Markets', blurb: 'Every open buy order, on every account and venue' },
-  { id: 'store', label: 'Store', icon: 'tag', perAccount: true, group: 'Markets', blurb: 'Keys, tools and passes from the CS2 in-game store' },
-  { id: 'records', label: 'Records', icon: 'history', perAccount: false, group: 'Activity', blurb: 'Orders, market history, trades and the ledger' }
+  { id: 'portfolio', label: 'Portfolio', icon: 'dashboard', perAccount: false, group: 'Yours', blurb: 'Everything observed across your accounts' },
+  { id: 'inventory', label: 'Inventory', icon: 'package', perAccount: false, group: 'Yours', blurb: 'Items by name, wherever they are' },
+  { id: 'crates', label: 'Crates', icon: 'archive', perAccount: false, group: 'Yours', blurb: 'Storage units, and the rules that fill them' },
+  { id: 'trades', label: 'Trades', icon: 'arrow-left-right', perAccount: false, group: 'Yours', blurb: 'Current and past trades, and what each was for' },
+  { id: 'market', label: 'Market', icon: 'globe', perAccount: false, group: 'Buy and sell', blurb: 'Every item on six marketplaces, side by side' },
+  { id: 'items', label: 'Item', icon: 'search', perAccount: false, group: 'Buy and sell', blurb: 'Any market item: its order book, its price history and its float curve' },
+  { id: 'listings', label: 'Listings', icon: 'tag', perAccount: false, group: 'Buy and sell', blurb: 'Everything listed, on every account and venue' },
+  { id: 'buy-orders', label: 'Buy orders', icon: 'shopping-cart', perAccount: false, group: 'Buy and sell', blurb: 'Every open buy order, on every account and venue' },
+  { id: 'store', label: 'Store', icon: 'store', perAccount: true, group: 'Buy and sell', blurb: 'Keys, tools and passes from the CS2 in-game store' },
+  { id: 'tradeups', label: 'Trade-ups', icon: 'layers', perAccount: false, group: 'Work out', blurb: 'Contracts from what you hold: odds, floats and what they return' },
+  { id: 'profit', label: 'Profit', icon: 'coins', perAccount: false, group: 'Work out', blurb: 'What was made and lost, matched purchase to sale' },
+  { id: 'records', label: 'Records', icon: 'history', perAccount: false, group: 'Work out', blurb: 'Orders, market history, trades and the ledger' }
 ];
 
 /** The Records page's tabs. Each book answers across every account in scope. */
@@ -94,13 +98,10 @@ const RECORD_TAB_ENTRIES: Record<RecordTab, { label: string; icon: IconName }> =
 /** Sections kept in code but omitted from the sidebar until they ship again. */
 const HIDDEN_SECTIONS: ReadonlySet<Section> = new Set(['store']);
 
-/** Sections that are one wall behind a CSlytics sign-in (pricing behind sign-in plan §7.3, §7.5); the sidebar marks them while locked. */
-const WALLED_SECTIONS: Partial<Record<Section, Feature>> = { items: FEATURE_STEAM_MARKET, portfolio: FEATURE_PORTFOLIO };
-
 /** Not in a group: it sits at the foot of the sidebar, above the account controls. */
 const SETTINGS: SectionEntry = { id: 'settings', label: 'Settings', icon: 'settings', perAccount: false, group: 'Settings', blurb: 'This window, and the selected account with its marketplaces' };
 
-const GROUPS = ['Overview', 'Markets', 'Activity'] as const;
+const GROUPS = ['Yours', 'Buy and sell', 'Work out'] as const;
 
 /** The sidebar label over the pages a build's extensions supply, when it names none itself. */
 const EXTENSIONS_GROUP = 'Tools';
@@ -111,8 +112,8 @@ checkExtensions(extensions, SECTION_IDS);
 function extensionEntryOf(ext: ExtensionSection): SectionEntry {
   return { id: 'extension', label: ext.label, icon: ext.icon, perAccount: ext.perAccount ?? false, group: extensions.group ?? EXTENSIONS_GROUP, blurb: ext.blurb };
 }
-const SIDEBAR_KEY = 'cslytics.sidebar';
-const SIDEBAR_PIN_KEY = 'cslytics.sidebar.pinned';
+const SIDEBAR_KEY = 'cratekeep.sidebar';
+const SIDEBAR_PIN_KEY = 'cratekeep.sidebar.pinned';
 
 const NO_CONNECTING: ReadonlySet<string> = new Set<string>();
 
@@ -188,8 +189,6 @@ export function App(): React.JSX.Element {
    * even once, is the thing those preferences exist to prevent.
    */
   const [settings, setSettings] = useState<DesktopSettings | null>(null);
-  // The CSlytics sign-in, for the walls on Items and Portfolio and the locks in the navigation.
-  const cslytics = useCslytics();
   // Subscribed here so a time zone chosen in Settings repaints every date in the window at once.
   useTimeZone();
   /**
@@ -385,6 +384,15 @@ export function App(): React.JSX.Element {
   }, [connect]);
 
   useEffect(() => { if (scope) lastAccount.current = scope; }, [scope]);
+
+  const [demo, setDemo] = useState(false);
+  useEffect(() => { void engine.appInfo().then((info) => setDemo(info.demo)).catch(() => undefined); }, []);
+
+  /** A desktop notification was pressed: main names the page it is about. */
+  useEffect(() => engine.subscribeToChanges((notice) => {
+    const page = notice.surfaces.find((surface) => surface.startsWith('open:'))?.slice(5);
+    if (page === 'crates' || page === 'market') setSection(page);
+  }), []);
 
   /** Re-reads the account list from SQLite. The one place `accounts` is set from. */
   const reloadAccounts = useCallback(async (): Promise<AccountCard[]> => {
@@ -622,6 +630,10 @@ export function App(): React.JSX.Element {
     // No count: the page is a search over the catalogue, not a list of anything held.
     items: 0,
     settings: 0,
+    crates: 0,
+    market: 0,
+    tradeups: 0,
+    profit: 0,
     'host-page': 0,
     extension: 0,
     portfolio: accounts.length,
@@ -668,8 +680,6 @@ export function App(): React.JSX.Element {
   };
 
   const navItem = (entry: SectionEntry): React.JSX.Element => {
-    const feature = WALLED_SECTIONS[entry.id];
-    const locked = feature !== undefined && cslytics !== null && lockReason(cslytics, feature) !== null;
     const owed = waiting[entry.id];
     const owing = owed && owed.count > 0 ? owed : null;
     const said = [entry.label, owing?.says, counts[entry.id] ? counts[entry.id].toLocaleString() : null].filter(Boolean).join(' · ');
@@ -687,7 +697,6 @@ export function App(): React.JSX.Element {
     >
       <Icon name={entry.icon} size={16} />
       <span className="nav-text">{entry.label}</span>
-      {locked ? <span className="nav-lock" data-testid={`nav-lock-${entry.id}`}><Icon name="lock" size={11} /></span> : null}
       {owing ? <span className="nav-waiting num" data-testid={`nav-waiting-${entry.id}`}>{owing.count > 99 ? '99+' : owing.count}</span> : null}
       {counts[entry.id] ? <span className="nav-count num">{counts[entry.id].toLocaleString()}</span> : null}
     </button>
@@ -780,11 +789,20 @@ export function App(): React.JSX.Element {
   /** The one way in from an empty page. A host's accounts are added on the host, so it offers none. */
   const addAccount = remote ? undefined : <Button variant="primary" icon="plus" onClick={() => setSigningIn({ kind: 'new' })}>Add a Steam account</Button>;
 
+  /** Everything the palette can do besides opening an item: the pages, the accounts and the two refreshes. */
+  const paletteActions: PaletteAction[] = [
+    ...[...SECTIONS.filter((entry) => !HIDDEN_SECTIONS.has(entry.id)), SETTINGS].map((entry): PaletteAction => ({ id: `page:${entry.id}`, label: entry.label, hint: entry.blurb, icon: entry.icon, run: () => pick(entry) })),
+    ...(accounts.length > 1 ? [{ id: 'scope:all', label: 'All accounts', hint: 'Show every account together', icon: 'users' as const, run: () => setScope(null) }] : []),
+    ...accounts.map((account): PaletteAction => ({ id: `scope:${account.accountId}`, label: account.accountName, hint: 'Show only this account', icon: 'user', run: () => setScope(account.accountId) })),
+    { id: 'refresh', label: 'Refresh prices', hint: 'Read every marketplace again', icon: 'refresh', run: () => { void window.trading.invoke({ type: 'market.refreshLists' }).catch(() => undefined); } }
+  ];
+
   return (
     <WorkProvider accountIds={workScope}>
     <NotificationProvider onNavigate={navigate}>
     <PageHeaderSlotsProvider value={headerSlots}>
     <div className="shell" data-sidebar-collapsed={sidebarCollapsed ? 'true' : undefined} data-sidebar-pinned={sidebarPinned ? 'true' : undefined}>
+      <CommandPalette pages={paletteActions} demo={demo} onOpenItem={(name) => openItemFromWorkspace(name)} />
       <NotificationStack />
       <div className="sidebar-slot">
         <nav id="app-nav" className="sidebar" data-collapsed={sidebarCollapsed ? 'true' : undefined} aria-label="Sections">
@@ -804,7 +822,7 @@ export function App(): React.JSX.Element {
           >
             <BrandMark />
             <div className="brand-text">
-              <div className="brand-mark">CS<span>lytics</span></div>
+              <div className="brand-mark">Crate<span>keep</span></div>
             </div>
           </div>
           <button
@@ -938,8 +956,6 @@ export function App(): React.JSX.Element {
               <span className="nav-text">Sign out {activeAccount.accountName}</span>
             </button>
           ) : null}
-          {/* The CSlytics sign-in at a glance; main's, whichever engine the window drives. */}
-          <CslyticsIndicator onOpen={() => navigate({ section: 'settings', settings: 'cslytics' })} />
         </div>
       </nav>
       {sidebarCollapsed ? (
@@ -1048,7 +1064,7 @@ export function App(): React.JSX.Element {
                 ) : (
                   <Empty
                     icon="user-plus"
-                    title="Welcome to CSlytics"
+                    title="Welcome to Cratekeep"
                     action={<Button variant="primary" icon="plus" size="lg" onClick={() => setSigningIn({ kind: 'new' })}>Add your first account</Button>}
                   />
                 )}
@@ -1076,44 +1092,37 @@ export function App(): React.JSX.Element {
                 answered, "no accounts yet" is a guess, and it is the one guess that reads as a
                 lost database. */}
             {section === 'items' && accountIds.length > 0 ? (
-              <Walled
-                feature={FEATURE_STEAM_MARKET}
-                title="Items"
-                tip="Any market item: its order book, its price history and its float curves. Free with a CSlytics account."
-                testId="items-lock"
-              >
-                <ItemsView
-                  name={itemView.name}
-                  chips={itemView.chips}
-                  accountIds={scope ? [scope] : accountIds}
-                  onOpen={(name) => setItemView((view) => ({ ...view, name }))}
-                  // Browsing is a visit of its own: the tiles replace the item, and Back to another page is gone.
-                  onBrowse={(chips) => setItemView({ name: null, from: null, chips })}
-                  back={backFromItems}
-                  staged={stagedForCurve}
-                  csfloat={csfloatReach}
-                  onAddVenue={addVenue}
-                />
-              </Walled>
+              <ItemsView
+                name={itemView.name}
+                chips={itemView.chips}
+                accountIds={scope ? [scope] : accountIds}
+                onOpen={(name) => setItemView((view) => ({ ...view, name }))}
+                // Browsing is a visit of its own: the tiles replace the item, and Back to another page is gone.
+                onBrowse={(chips) => setItemView({ name: null, from: null, chips })}
+                back={backFromItems}
+                staged={stagedForCurve}
+                csfloat={csfloatReach}
+                onAddVenue={addVenue}
+              />
             ) : null}
+            {(section === 'crates' || section === 'tradeups' || section === 'profit') && loaded && accountIds.length === 0 ? (
+              <Panel><Empty icon="user-plus" title="No accounts yet" hint="Add a Steam account and this page fills itself in." action={addAccount} /></Panel>
+            ) : null}
+            {section === 'crates' && accountIds.length > 0 ? <CratesView accountIds={scope ? [scope] : accountIds} accounts={accountNames} onOpenItem={(name) => openItem(name, 'crates')} /> : null}
+            {section === 'market' && loaded ? <MarketView accountIds={scope ? [scope] : accountIds} onOpenItem={(name) => openItem(name, 'market')} /> : null}
+            {section === 'tradeups' && accountIds.length > 0 ? <TradeUpsView accountIds={scope ? [scope] : accountIds} accounts={accountNames} onOpenItem={(name) => openItem(name, 'tradeups')} /> : null}
+            {section === 'profit' && accountIds.length > 0 ? <ProfitView accountIds={scope ? [scope] : accountIds} onOpenItem={(name) => openItem(name, 'profit')} /> : null}
             {section === 'items' && loaded && accountIds.length === 0 ? (
               <Panel><Empty icon="trending-up" title="No accounts yet" action={addAccount} /></Panel>
             ) : null}
             {section === 'portfolio' && loaded && accounts.length > 0 ? (
-              <Walled
-                feature={FEATURE_PORTFOLIO}
-                title="Portfolio"
-                tip="What your accounts are worth, priced from the market, and how that has moved. Free with a CSlytics account."
-                testId="portfolio-lock"
-              >
-                <PortfolioPage
-                  accountIds={scope ? [scope] : accountIds}
-                  holdings={scope ? holdings.filter((row) => row.accountId === scope) : holdings}
-                  scope={scope}
-                  avatars={Object.fromEntries(accounts.map((entry) => [entry.accountId, entry.avatarRef]))}
-                  onSelectAccount={(accountId) => { setScope(accountId); setSection('inventory'); }}
-                />
-              </Walled>
+              <PortfolioPage
+                accountIds={scope ? [scope] : accountIds}
+                holdings={scope ? holdings.filter((row) => row.accountId === scope) : holdings}
+                scope={scope}
+                avatars={Object.fromEntries(accounts.map((entry) => [entry.accountId, entry.avatarRef]))}
+                onSelectAccount={(accountId) => { setScope(accountId); setSection('inventory'); }}
+              />
             ) : null}
 
             {section === 'inventory' && activeAccount ? (
@@ -1237,9 +1246,6 @@ export function App(): React.JSX.Element {
             : undefined}
         />
       ) : null}
-      {/* The CSlytics sign-in card, at each launch with no sign-in stored (pricing behind sign-in
-          plan §7.7). Not over a Steam sign-in already on screen; it waits for that to close. */}
-      <SignInPrompt settings={settings} paused={signingIn !== null} onSettings={setSettings} />
     </div>
     </PageHeaderSlotsProvider>
     </NotificationProvider>

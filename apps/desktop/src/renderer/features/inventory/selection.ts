@@ -1,4 +1,4 @@
-import type { InventoryPageRow, SelectionSnapshot } from '@cslytics/engine';
+import type { InventoryPageRow, SelectionSnapshot } from '@cratekeep/engine';
 import { pressKeys, type TilePress } from '../../lib/tile-press.js';
 
 /**

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { BuyOrderFilter, BuyOrderFilterKind, BuyOrderVenue } from '@cslytics/engine';
+import type { BuyOrderFilter, BuyOrderFilterKind, BuyOrderVenue } from '@cratekeep/engine';
 import { Thumbnail } from '../../components/ui.js';
 import { wearTier } from '../../lib/format.js';
 import { plural } from '../../lib/labels.js';

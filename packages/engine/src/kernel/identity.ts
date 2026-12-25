@@ -1,5 +1,5 @@
-import type { RawEconAttribute, RawEconItem } from '@cslytics/ports';
-import { attributeValue, kitToken, matchKey as spellKey } from '@cslytics/ports';
+import type { RawEconAttribute, RawEconItem } from '@cratekeep/ports';
+import { attributeValue, kitToken, matchKey as spellKey } from '@cratekeep/ports';
 
 export function isIndividualItem(item: RawEconItem): boolean {
   return item.defIndex === 1201
@@ -44,9 +44,9 @@ export function isSyntheticGcItem(item: Pick<RawEconItem, 'id' | 'flags'>): bool
 
 // --- the `kit` field of the identity key ------------------------------------
 //
-// Spelled once, in `@cslytics/ports` (`item-key.ts`), which the catalogue files its entries
+// Spelled once, in `@cratekeep/ports` (`item-key.ts`), which the catalogue files its entries
 // under too. The allowlist is scoped by carrier and by quality there, with the live evidence.
-export { attributeValue, kitToken } from '@cslytics/ports';
+export { attributeValue, kitToken } from '@cratekeep/ports';
 
 /**
  * The identity key, the same four fields the catalogue publishes.

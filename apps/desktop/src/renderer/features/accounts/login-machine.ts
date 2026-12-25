@@ -188,7 +188,7 @@ export function classifyFailure(error: unknown): Failure {
   if (/desktop connection is unavailable/i.test(reason)) {
     return {
       title: 'The desktop connection is not available',
-      detail: 'Restart the CSlytics desktop app. The login never reached Steam.',
+      detail: 'Restart Cratekeep. The login never reached Steam.',
       resume: 'restart',
       ambiguous: false
     };
@@ -210,7 +210,7 @@ export function classifyFailure(error: unknown): Failure {
   };
 }
 
-/** Mirrors `QrState` from `@cslytics/ports`; the renderer may not import engine packages. */
+/** Mirrors `QrState` from `@cratekeep/ports`; the renderer may not import engine packages. */
 export type QrState =
   | { kind: 'pending'; remoteInteraction: boolean }
   | { kind: 'confirmed'; accountId?: string; accountName?: string; steamId64?: string }

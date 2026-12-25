@@ -1,5 +1,5 @@
 import React, { useId, useMemo, useState } from 'react';
-import { HISTORY_RANGES } from '@cslytics/market-data';
+import { HISTORY_RANGES } from '@cratekeep/market-data';
 import type { HistoryRange } from '../../../shared/market.js';
 import { Icon } from '../../components/Icon.js';
 import { Tip } from '../../components/Tip.js';
@@ -20,8 +20,7 @@ import { useHistory } from './use-history.js';
  * Every figure is main's record, already added and converted; the panel picks the series and
  * formats them and computes none (the stack's shares are the chart's own). A figure the record does
  * not hold is `null`, and a point with one is left out of that line and of the breakdown, so each
- * runs straight across it: the wallets before they were recorded, the float value while a skin's
- * curve was missing. It waits for the record and is absent until it arrives. It is absent too when
+ * runs straight across it, as the wallets do before they were recorded. It waits for the record and is absent until it arrives. It is absent too when
  * the answer is not one (an engine host that answers an older shape) or the read failed: the panels
  * around it already say when prices cannot be had. With fewer than two points on the first line in
  * view there is no line to draw, and the panel says only that, which is true whether recording has
@@ -51,12 +50,10 @@ const INFO = {
   label: 'How the value over time is recorded',
   content: (
     <>
-      Each line is every wallet plus the items, on that line&apos;s basis: the midpoint of the lowest ask and the highest bid,
-      each skin at its own float, or a sale into the bids.
+      Each line is every wallet plus the items: at what they are listed for, and at what the highest bids would pay now.
       Turning off Wallets takes the wallets out, which leaves the items as the cards below value them, and shows the days from before wallets were recorded.
       A point is recorded each hour the app is running, from the same prices as the figures on this page; after a week, one point a day is kept.
-      Where a figure was not recorded there is no point, and the line runs straight across: the hours the app was closed,
-      the wallets before they were recorded, and the float value while a skin&apos;s curve was missing.
+      The hours the app was closed have no point, and the line runs straight across them.
       Figures in another currency are converted at that day&apos;s rate.
     </>
   )

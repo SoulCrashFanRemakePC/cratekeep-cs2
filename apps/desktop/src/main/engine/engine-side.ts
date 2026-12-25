@@ -1,4 +1,4 @@
-import type { CredentialVault } from '@cslytics/ports';
+import type { CredentialVault } from '@cratekeep/ports';
 import type { ChangeNotification, EngineConnection, EngineStatus, HostPage, SavedHost } from '../../shared/api.js';
 import type { PurgeOutcome, PurgeRequest } from '../runtime/account-clear.js';
 import type { SettingsStore } from '../settings-store.js';

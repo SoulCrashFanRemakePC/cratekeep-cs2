@@ -1,4 +1,4 @@
-import type { CredentialVault, CsfloatBudgetState } from '@cslytics/ports';
+import type { CredentialVault, CsfloatBudgetState } from '@cratekeep/ports';
 
 /**
  * The one place a CSFloat API key meets the network.

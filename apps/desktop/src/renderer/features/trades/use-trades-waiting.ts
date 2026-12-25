@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { TradeSummary } from '@cslytics/engine';
+import type { TradeSummary } from '@cratekeep/engine';
 import { TRADE_SURFACES, waitingCount } from './trade-state.js';
 
 /**

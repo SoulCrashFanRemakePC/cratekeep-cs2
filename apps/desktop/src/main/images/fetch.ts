@@ -1,5 +1,5 @@
 import { net } from 'electron';
-import { IMAGE_HOSTS } from '@cslytics/catalogue';
+import { IMAGE_HOSTS } from '@cratekeep/catalogue';
 
 /** What the cache needs from a transport, so a test can hand it one that never leaves the process. */
 export type ImageFetch = (url: string, init?: RequestInit) => Promise<Response>;

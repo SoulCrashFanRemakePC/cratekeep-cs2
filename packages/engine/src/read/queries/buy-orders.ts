@@ -2,7 +2,7 @@ import type { EngineDatabase } from '../../db/database.js';
 import { MarketplaceStore } from '../../db/marketplace.js';
 import type { BuyOrderFilter } from '../../kernel/buy-order-filters.js';
 import { constraintsAsProperties, csfloatBuyOrderFilters, describeBuyOrderConstraints, preservableConstraints, sameBuyOrderConstraints } from '../../kernel/csfloat-buy-orders.js';
-import type { CsfloatBuyOrderConstraints } from '@cslytics/ports';
+import type { CsfloatBuyOrderConstraints } from '@cratekeep/ports';
 import { CSFLOAT_CURRENCY } from './listings.js';
 import { OPEN_STEP_STATES_SQL } from '../../db/work.js';
 import { assertAccountScope, bounded } from './paging.js';

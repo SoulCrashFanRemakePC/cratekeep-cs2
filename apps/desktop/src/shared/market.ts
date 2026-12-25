@@ -1,10 +1,10 @@
 import type {
-  BaseSum, Converted, CurvesPriced, DailyTop, NameStatus, SchedulerStatus, StoredBook, StoredCurve, StoredHistory, Valuation
-} from '@cslytics/market-data';
-import type { CurrencySettings } from './api.js';
+  BaseSum, Converted, DailyTop, NameStatus, SchedulerStatus, StoredBook, StoredCurve, StoredHistory, Valuation
+} from '@cratekeep/market-data';
+import type { CurrencySettings, PriceSource } from './api.js';
 
 /** What `portfolio.history` answers: the series, already added and converted (valuation history plan D11). */
-export type { HistoryRange, ValuationHistory, ValuationHistoryPoint } from '@cslytics/market-data';
+export type { HistoryRange, ValuationHistory, ValuationHistoryPoint } from '@cratekeep/market-data';
 
 /**
  * What main answers about prices (portfolio and pricing plan §3). Types only: the window formats
@@ -64,7 +64,7 @@ export type AccountFigures = {
   total: BaseSum;
 };
 
-/** Figures in several currencies, each converted once and added in the base (`sumInBase` in `@cslytics/market-data`). */
+/** Figures in several currencies, each converted once and added in the base (`sumInBase` in `@cratekeep/market-data`). */
 export type { BaseSum };
 
 /**
@@ -74,32 +74,11 @@ export type { BaseSum };
 export type FillState = 'idle' | 'filling' | 'complete' | 'stopped' | 'slowed' | 'paused';
 
 /**
- * CSlytics's hourly price snapshot, when it priced this valuation (portfolio prices plan D13):
- * which generation, when this desktop last confirmed it, the FX snapshot it was converted by, and
- * how many held kinds it covered against how many Steam's own book priced.
+ * The marketplace price list that priced some of this valuation: which source, when its list last
+ * answered, the exchange rate it was converted by, and how many held kinds it priced against how
+ * many Steam's own books did. With Steam as the source the list only stands in for books not read yet.
  */
-export type PricesSource = { generatedAt: string; fetchedAt: string; fxAsOf: string; coveredKinds: number; bookKinds: number };
-
-/**
- * How the float value priced the skins (portfolio and pricing plan D7, D18): how many kinds and
- * units the Steam float curves priced, how many skins stayed at the mid price for want of a curve
- * and why, how many distinct skin names are held, and what the curve fill is doing.
- */
-export type CurvesSource = CurvesPriced & { skins: number; fill: CurveFillStatus };
-
-export type CurveFillState = 'idle' | 'filling' | 'complete' | 'deferred' | 'no-feature';
-
-/** What the curve fill is doing (main's `CurveFill`). */
-export type CurveFillStatus = {
-  state: CurveFillState;
-  /** Held skins that have a current copy or were asked this run, of every held skin. */
-  done: number;
-  total: number;
-  /** When a deferred fill asks again. */
-  resumesAt: string | null;
-  /** Why it is deferred: the hourly budget, the server's own wait, or the sign-in. */
-  deferredBy: 'budget' | 'server' | 'sign-in' | null;
-};
+export type PricesSource = { source: PriceSource; fetchedAt: string; fxAsOf: string | null; coveredKinds: number; bookKinds: number };
 
 export type PortfolioValuation = {
   base: string;
@@ -124,21 +103,12 @@ export type PortfolioValuation = {
   /**
    * Every held name has been asked this fill, whatever it answered. Until then no total is shown:
    * a figure over half the books is a floor, and a floor shown as a total is the one that moves.
-   * The float curves are not part of it (`floatValued`).
    */
   valued: boolean;
-  /**
-   * Every held skin has a Steam float curve or has been asked for one this run, or the curve fill
-   * cannot ask now (plan D18). Until then the float value is not shown; the market value and the
-   * headline never wait for it.
-   */
-  floatValued: boolean;
   /** Where the order book's prices were observed from: the currency of the newest book, by code. */
   observedIn: string | null;
-  /** `null` while no snapshot prices anything: signed out, no feature, none fetched, or one too old. */
+  /** `null` while no marketplace list priced anything. */
   prices: PricesSource | null;
-  /** `null` when the scope was too large to value. */
-  curves: CurvesSource | null;
 };
 
 export type ItemHolding = {
@@ -196,14 +166,14 @@ export type CsfloatPart<T> = { state: CsfloatPartState; value: T | null; observe
 /** CSFloat's book for a name: its cheapest listings and its plain buy orders, in US cents. */
 export type CsfloatBookAnswer = {
   name: string;
-  listings: CsfloatPart<import('@cslytics/ports').CsfloatMarketListing[]>;
-  bids: CsfloatPart<import('@cslytics/ports').CsfloatMarketBid[]>;
+  listings: CsfloatPart<import('@cratekeep/ports').CsfloatMarketListing[]>;
+  bids: CsfloatPart<import('@cratekeep/ports').CsfloatMarketBid[]>;
   /** The lowest ask and the best bid in the page's currency, at the day's rate; null when already in it or no rate exists. */
   converted: { ask: Converted | null; bid: Converted | null };
 };
 
 /** CSFloat's sales for a name, a day at a time, oldest first, in US cents. */
-export type CsfloatSalesAnswer = { name: string; sales: CsfloatPart<import('@cslytics/ports').CsfloatSalesDay[]> };
+export type CsfloatSalesAnswer = { name: string; sales: CsfloatPart<import('@cratekeep/ports').CsfloatSalesDay[]> };
 
 /** One market name an item is sold under, with how many units of it the scope holds. */
 export type ItemVariant = {

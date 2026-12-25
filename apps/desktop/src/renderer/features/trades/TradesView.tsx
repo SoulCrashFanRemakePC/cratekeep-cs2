@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { TradeFlowFilter, TradeOriginClass, TradeStage, TradeSummary } from '@cslytics/engine';
+import type { TradeFlowFilter, TradeOriginClass, TradeStage, TradeSummary } from '@cratekeep/engine';
 import { Button, Empty, Notice, Panel, Segmented, Select } from '../../components/ui.js';
 import { PageHeader } from '../../components/PageHeader.js';
 import { InspectorSplit } from '../../components/InspectorSplit.js';

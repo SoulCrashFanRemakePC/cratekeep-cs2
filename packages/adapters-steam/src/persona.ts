@@ -1,4 +1,4 @@
-import { DEFAULT_AVATAR_HASH, type AccountId, type SteamPersona, type SteamPersonaPort } from '@cslytics/ports';
+import { DEFAULT_AVATAR_HASH, type AccountId, type SteamPersona, type SteamPersonaPort } from '@cratekeep/ports';
 import type { SteamClientSessionPool } from './client-session.js';
 
 const ZERO_AVATAR_HASH = '0000000000000000000000000000000000000000';

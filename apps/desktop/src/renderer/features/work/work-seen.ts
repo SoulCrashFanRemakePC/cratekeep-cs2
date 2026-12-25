@@ -22,7 +22,7 @@ export const FAILURE_MEMBER_STATES: ReadonlySet<string> = new Set(['REJECTED', '
  */
 export const SEEN_LIMIT = 8_000;
 
-const STORAGE_KEY = 'cslytics.work.seen';
+const STORAGE_KEY = 'cratekeep.work.seen';
 
 export type SeenFailure = {
   commandId: string;

@@ -1,4 +1,4 @@
-import type { StoragePageRow } from '@cslytics/engine';
+import type { StoragePageRow } from '@cratekeep/engine';
 import type { RenameStorageUnitResult } from '../../lib/engine.js';
 
 /** A storage unit holds at most this many items; the Game Coordinator refuses the thousand-and-first. */

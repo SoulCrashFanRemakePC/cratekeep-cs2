@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { realToNorm, resizedImageUrl, type PaintRange } from '@cslytics/catalogue';
+import { realToNorm, resizedImageUrl, type PaintRange } from '@cratekeep/catalogue';
 import { Badge, Thumbnail } from './ui.js';
 import { Tip } from './Tip.js';
 import { Icon } from './Icon.js';
@@ -13,7 +13,7 @@ import { formatFloat, wearTier } from '../lib/format.js';
  * and the wear read identically in both. What each then offers to *do* is its own.
  */
 
-const PREVIEW_KEY = 'cslytics.inventory.preview';
+const PREVIEW_KEY = 'cratekeep.inventory.preview';
 
 /**
  * The picture, the name, and what it is.

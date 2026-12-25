@@ -1,4 +1,4 @@
-import type { ClockPort } from '@cslytics/ports';
+import type { ClockPort } from '@cratekeep/ports';
 import type { RecordOutcome } from './portfolio.js';
 
 /**

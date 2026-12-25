@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { WaitingCoverageRow, WaitingKind, WaitingRow as EngineWaitingRow } from '@cslytics/engine';
+import type { WaitingCoverageRow, WaitingKind, WaitingRow as EngineWaitingRow } from '@cratekeep/engine';
 
 /**
  * What is waiting on the person, after the host has attached a name and a picture.

@@ -13,7 +13,7 @@ import type {
   QrState,
   SessionStatus,
   SteamAuthPort
-} from '@cslytics/ports';
+} from '@cratekeep/ports';
 import type { CredentialVault } from './vault.js';
 import { refreshTokenKey } from './vault.js';
 import {
@@ -57,7 +57,7 @@ export const AUTH_TOKEN_PLATFORM = EAuthTokenPlatformType.SteamClient;
 function steamClientSession(): LoginSession {
   return new LoginSession(AUTH_TOKEN_PLATFORM, {
     machineId: true,
-    machineFriendlyName: 'CSlytics'
+    machineFriendlyName: 'Cratekeep'
   });
 }
 

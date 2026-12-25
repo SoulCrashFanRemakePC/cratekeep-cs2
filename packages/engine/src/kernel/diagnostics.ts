@@ -26,7 +26,7 @@ export class DiagnosticExporter {
   async export(accountId: string, outputPath: string): Promise<string> {
     const raw = this.database.raw();
     const bundle = redact({
-      format: 'cslytics-diagnostic-v1',
+      format: 'cratekeep-diagnostic-v1',
       exportedAt: new Date().toISOString(),
       accountId,
       observations: raw.prepare(`SELECT * FROM observation WHERE account_id=? ORDER BY id DESC LIMIT 500`).all(accountId),

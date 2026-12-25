@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useState } from 'react';
-import type { CsfloatItemClass } from '@cslytics/catalogue';
-import type { BuyOrderFilterKind, BuyOrderVenue } from '@cslytics/engine';
+import type { CsfloatItemClass } from '@cratekeep/catalogue';
+import type { BuyOrderFilterKind, BuyOrderVenue } from '@cratekeep/engine';
 import { IconButton, Thumbnail } from '../../components/ui.js';
 import type { AccessoryPick, FilterDraft } from './buy-order-filter-draft.js';
 

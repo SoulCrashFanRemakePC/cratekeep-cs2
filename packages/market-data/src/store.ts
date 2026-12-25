@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { HOURLY_WINDOW_DAYS, type PointPart, type PointSeries, type ValuationPoint } from './history.js';
-import type { CurveDoc, FxRates, OrderBook, PriceHistory, PriceSnapshot, PriceSnapshotRow } from './types.js';
+import type { CurveDoc, FxRates, OrderBook, PriceHistory, PriceSnapshotRow } from './types.js';
+import type { Trend, VenueQuote, VenueQuoteId } from './venues.js';
 
 /**
  * `market.sqlite`: the desktop's cache of what the market said, and its journal of estimates.
@@ -16,12 +17,12 @@ import type { CurveDoc, FxRates, OrderBook, PriceHistory, PriceSnapshot, PriceSn
  */
 
 /**
- * 2 added the member price snapshot (portfolio prices plan D12); a file at 1 gains its two tables in
- * place. 3 replaced the daily `valuation_snapshot` with the hourly `valuation_point` and its
+ * 4 holds the marketplaces' public price lists (`quote`) and Skinport's sales averages (`trend`), in
+ * place of the one hourly snapshot versions 2 and 3 kept. 3 replaced the daily `valuation_snapshot` with the hourly `valuation_point` and its
  * `valuation_part`s (valuation history plan D2, D3, D6); a file below it has its daily rows copied
  * across as points, and the old table dropped, as it opens.
  */
-export const MARKET_SCHEMA_VERSION = 3;
+export const MARKET_SCHEMA_VERSION = 4;
 
 export class MarketSchemaNewerError extends Error {
   constructor(readonly found: number) {
@@ -64,20 +65,12 @@ type CurveRow = { venue: 'csfloat' | 'steam'; name: string; fetched_at: string; 
 function toStoredCurve(row: CurveRow): StoredCurve {
   return { venue: row.venue, name: row.name, fetchedAt: row.fetched_at, etag: row.etag, doc: row.doc_json === null ? null : JSON.parse(row.doc_json) as CurveDoc };
 }
-/** One row of the member snapshot as kept, with the venue it was fetched for. */
-export type StoredPrice = PriceSnapshotRow & { venue: 'steam' };
-/** The snapshot's head as kept: which generation, when it was fetched, and the ETag to revalidate it by. */
-export type StoredPriceSnapshot = {
-  venue: 'steam';
-  schema: number;
-  generatedAt: string;
-  exportedAt: string;
-  fxAsOf: string;
-  count: number;
-  etag: string | null;
-  /** The last time the API answered for it, with a document or a 304. */
-  fetchedAt: string;
-};
+/** One name's price on one marketplace, in the shape the valuation prices from. `lowest` is whichever marketplace asked least. */
+export type StoredPrice = PriceSnapshotRow & { venue: VenueQuoteId | 'lowest' };
+/** One marketplace's price list as held: when it last answered, how much it listed, and what went wrong since. */
+export type QuoteMeta = { venue: VenueQuoteId; fetchedAt: string | null; count: number; lastAttempt: string; error: string | null };
+/** One name on every marketplace that lists it. */
+export type QuoteRow = { venue: VenueQuoteId; name: string; askCents: number | null; bidCents: number | null; askUnits: number; bidUnits: number; at: string };
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS schema_version(version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS book(
@@ -103,14 +96,16 @@ CREATE TABLE IF NOT EXISTS valuation_part(
   account_id TEXT NOT NULL, at TEXT NOT NULL, series TEXT NOT NULL, category TEXT NOT NULL, currency TEXT NOT NULL,
   cents INTEGER NOT NULL, units INTEGER NOT NULL,
   PRIMARY KEY(account_id, at, series, category, currency));
-CREATE TABLE IF NOT EXISTS price_snapshot(
-  venue TEXT NOT NULL, name TEXT NOT NULL, lowest_ask_cents INTEGER, highest_bid_cents INTEGER,
-  ask_units INTEGER NOT NULL, bid_units INTEGER NOT NULL, bids_json TEXT NOT NULL, as_of TEXT NOT NULL, absent INTEGER NOT NULL,
-  median_7d_cents INTEGER, median_30d_cents INTEGER, volume_30d INTEGER,
-  PRIMARY KEY(venue, name));
-CREATE TABLE IF NOT EXISTS price_snapshot_meta(
-  venue TEXT PRIMARY KEY, schema INTEGER NOT NULL, generated_at TEXT NOT NULL, exported_at TEXT NOT NULL, fx_as_of TEXT NOT NULL,
-  count INTEGER NOT NULL, etag TEXT, fetched_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS quote(
+  venue TEXT NOT NULL, name TEXT NOT NULL, ask_cents INTEGER, bid_cents INTEGER, ask_units INTEGER NOT NULL, bid_units INTEGER NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY(venue, name)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS quote_name ON quote(name);
+CREATE TABLE IF NOT EXISTS quote_meta(venue TEXT PRIMARY KEY, fetched_at TEXT, count INTEGER NOT NULL, last_attempt TEXT NOT NULL, error TEXT);
+CREATE TABLE IF NOT EXISTS trend(
+  name TEXT PRIMARY KEY, avg_24h INTEGER, vol_24h INTEGER NOT NULL, avg_7d INTEGER, vol_7d INTEGER NOT NULL,
+  avg_30d INTEGER, vol_30d INTEGER NOT NULL, avg_90d INTEGER, vol_90d INTEGER NOT NULL) WITHOUT ROWID;
+DROP TABLE IF EXISTS price_snapshot;
+DROP TABLE IF EXISTS price_snapshot_meta;
 `;
 
 /**
@@ -168,14 +163,29 @@ type BookRow = {
   bids_json: string; asks_json: string;
 };
 
-type PriceRow = {
-  venue: 'steam'; name: string; lowest_ask_cents: number | null; highest_bid_cents: number | null; ask_units: number; bid_units: number;
-  bids_json: string; as_of: string; absent: number; median_7d_cents: number | null; median_30d_cents: number | null; volume_30d: number | null;
+type QuoteDbRow = { venue: VenueQuoteId; name: string; ask_cents: number | null; bid_cents: number | null; ask_units: number; bid_units: number; at: string };
+type TrendDbRow = {
+  name: string; avg_24h: number | null; vol_24h: number; avg_7d: number | null; vol_7d: number; avg_30d: number | null; vol_30d: number; avg_90d: number | null; vol_90d: number;
 };
 
-type PriceMetaRow = {
-  venue: 'steam'; schema: number; generated_at: string; exported_at: string; fx_as_of: string; count: number; etag: string | null; fetched_at: string;
-};
+function toQuoteRow(row: QuoteDbRow): QuoteRow {
+  return { venue: row.venue, name: row.name, askCents: row.ask_cents, bidCents: row.bid_cents, askUnits: row.ask_units, bidUnits: row.bid_units, at: row.at };
+}
+
+function toTrend(row: TrendDbRow): Trend {
+  return {
+    name: row.name, avg24hCents: row.avg_24h, volume24h: row.vol_24h, avg7dCents: row.avg_7d, volume7d: row.vol_7d,
+    avg30dCents: row.avg_30d, volume30d: row.vol_30d, avg90dCents: row.avg_90d, volume90d: row.vol_90d
+  };
+}
+
+/** A quote as the valuation prices from it: the ask alone. A buy order on one market says nothing about what the item is worth on it. */
+function toStoredPrice(row: QuoteDbRow, venue: StoredPrice['venue']): StoredPrice {
+  return {
+    venue, name: row.name, lowestAskCents: row.ask_cents, highestBidCents: null, askUnits: row.ask_units, bidUnits: row.bid_units, bids: [], asOf: row.at,
+    absent: false, median7dCents: null, median30dCents: null, volume30d: null
+  };
+}
 
 export class MarketDataStore {
   private constructor(private readonly db: DatabaseSync) {}
@@ -380,54 +390,87 @@ export class MarketDataStore {
     return row ? toStoredFx(row) : undefined;
   }
 
-  // ── the member price snapshot ──────────────────────────────────────────────────────────────
+  // ── the marketplaces' price lists ──────────────────────────────────────────────────────────
 
-  /**
-   * Replaces the venue's rows and its head in one transaction (portfolio prices plan D12): a
-   * document is one generation, and a reader must never see half of the last hour beside half of
-   * this one. `fetchedAt` is when the API answered; the document's own times are kept beside it.
-   */
-  putPriceSnapshot(snapshot: PriceSnapshot, fetchedAt: string, etag: string | null): void {
-    const insert = this.db.prepare(`INSERT INTO price_snapshot(venue, name, lowest_ask_cents, highest_bid_cents, ask_units, bid_units, bids_json, as_of, absent, median_7d_cents, median_30d_cents, volume_30d)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`);
-    const meta = this.db.prepare(`INSERT INTO price_snapshot_meta(venue, schema, generated_at, exported_at, fx_as_of, count, etag, fetched_at) VALUES (?,?,?,?,?,?,?,?)
-      ON CONFLICT(venue) DO UPDATE SET schema=excluded.schema, generated_at=excluded.generated_at, exported_at=excluded.exported_at, fx_as_of=excluded.fx_as_of,
-        count=excluded.count, etag=excluded.etag, fetched_at=excluded.fetched_at`);
+  /** Replaces a marketplace's whole list in one transaction: a reader never sees half of two hours. */
+  putQuotes(venue: VenueQuoteId, quotes: readonly VenueQuote[], at: string): void {
+    this.transaction(() => {
+      this.db.prepare('DELETE FROM quote WHERE venue=?').run(venue);
+      const insert = this.db.prepare('INSERT INTO quote(venue, name, ask_cents, bid_cents, ask_units, bid_units, at) VALUES (?,?,?,?,?,?,?)');
+      for (const row of quotes) insert.run(venue, row.name, row.askCents, row.bidCents, row.askUnits, row.bidUnits, at);
+      this.db.prepare(`INSERT INTO quote_meta(venue, fetched_at, count, last_attempt, error) VALUES (?,?,?,?,NULL)
+        ON CONFLICT(venue) DO UPDATE SET fetched_at=excluded.fetched_at, count=excluded.count, last_attempt=excluded.last_attempt, error=NULL`).run(venue, at, quotes.length, at);
+    });
+  }
+
+  /** A read that did not land: the list held stays, and why it is not newer is kept beside it. */
+  noteQuoteFailure(venue: VenueQuoteId, at: string, error: string): void {
+    this.db.prepare(`INSERT INTO quote_meta(venue, fetched_at, count, last_attempt, error) VALUES (?,NULL,0,?,?)
+      ON CONFLICT(venue) DO UPDATE SET last_attempt=excluded.last_attempt, error=excluded.error`).run(venue, at, error.slice(0, 300));
+  }
+
+  quoteMeta(): QuoteMeta[] {
+    const rows = this.db.prepare('SELECT * FROM quote_meta').all() as Array<{ venue: VenueQuoteId; fetched_at: string | null; count: number; last_attempt: string; error: string | null }>;
+    return rows.map((row) => ({ venue: row.venue, fetchedAt: row.fetched_at, count: row.count, lastAttempt: row.last_attempt, error: row.error }));
+  }
+
+  /** A batch of names on one marketplace, or at whichever asks least; a name it does not list is left out. */
+  prices(venue: VenueQuoteId | 'lowest', names: readonly string[]): Map<string, StoredPrice> {
+    const out = new Map<string, StoredPrice>();
+    for (let start = 0; start < names.length; start += 500) {
+      const chunk = names.slice(start, start + 500);
+      const marks = chunk.map(() => '?').join(',');
+      const rows = (venue === 'lowest'
+        ? this.db.prepare(`SELECT * FROM quote WHERE ask_cents IS NOT NULL AND name IN (${marks})`).all(...chunk)
+        : this.db.prepare(`SELECT * FROM quote WHERE venue=? AND ask_cents IS NOT NULL AND name IN (${marks})`).all(venue, ...chunk)) as QuoteDbRow[];
+      for (const row of rows) {
+        const held = out.get(row.name);
+        if (held === undefined || row.ask_cents! < held.lowestAskCents!) out.set(row.name, toStoredPrice(row, venue));
+      }
+    }
+    return out;
+  }
+
+  /** One name on every marketplace that lists it, cheapest first. */
+  quotesFor(name: string): QuoteRow[] {
+    return (this.db.prepare('SELECT * FROM quote WHERE name=? ORDER BY ask_cents IS NULL, ask_cents').all(name) as QuoteDbRow[]).map(toQuoteRow);
+  }
+
+  /** Every quote held, for the market page's table. */
+  allQuotes(): QuoteRow[] {
+    return (this.db.prepare('SELECT * FROM quote').all() as QuoteDbRow[]).map(toQuoteRow);
+  }
+
+  putTrends(trends: readonly Trend[]): void {
+    this.transaction(() => {
+      this.db.exec('DELETE FROM trend');
+      const insert = this.db.prepare('INSERT INTO trend(name, avg_24h, vol_24h, avg_7d, vol_7d, avg_30d, vol_30d, avg_90d, vol_90d) VALUES (?,?,?,?,?,?,?,?,?)');
+      for (const row of trends) insert.run(row.name, row.avg24hCents, row.volume24h, row.avg7dCents, row.volume7d, row.avg30dCents, row.volume30d, row.avg90dCents, row.volume90d);
+    });
+  }
+
+  trends(names?: readonly string[]): Map<string, Trend> {
+    const out = new Map<string, Trend>();
+    if (names === undefined) {
+      for (const row of this.db.prepare('SELECT * FROM trend').all() as TrendDbRow[]) out.set(row.name, toTrend(row));
+      return out;
+    }
+    for (let start = 0; start < names.length; start += 500) {
+      const chunk = names.slice(start, start + 500);
+      for (const row of this.db.prepare(`SELECT * FROM trend WHERE name IN (${chunk.map(() => '?').join(',')})`).all(...chunk) as TrendDbRow[]) out.set(row.name, toTrend(row));
+    }
+    return out;
+  }
+
+  private transaction(work: () => void): void {
     this.db.exec('BEGIN');
     try {
-      this.db.prepare('DELETE FROM price_snapshot WHERE venue=?').run(snapshot.venue);
-      for (const row of snapshot.rows) {
-        insert.run(snapshot.venue, row.name, row.lowestAskCents, row.highestBidCents, row.askUnits, row.bidUnits,
-          JSON.stringify(row.bids.map((level) => [level.priceCents, level.quantity])), row.asOf, row.absent ? 1 : 0, row.median7dCents, row.median30dCents, row.volume30d);
-      }
-      meta.run(snapshot.venue, snapshot.schema, snapshot.generatedAt, snapshot.exportedAt, snapshot.fxAsOf, snapshot.rows.length, etag, fetchedAt);
+      work();
       this.db.exec('COMMIT');
     } catch (error) {
       this.db.exec('ROLLBACK');
       throw error;
     }
-  }
-
-  /** The API answered 304: the copy held is this hour's, and only when it was last confirmed moves. */
-  touchPriceSnapshot(venue: 'steam', fetchedAt: string): void {
-    this.db.prepare('UPDATE price_snapshot_meta SET fetched_at=? WHERE venue=?').run(fetchedAt, venue);
-  }
-
-  priceSnapshot(venue: 'steam'): StoredPriceSnapshot | undefined {
-    const row = this.db.prepare('SELECT * FROM price_snapshot_meta WHERE venue=?').get(venue) as PriceMetaRow | undefined;
-    if (!row) return undefined;
-    return { venue: row.venue, schema: row.schema, generatedAt: row.generated_at, exportedAt: row.exported_at, fxAsOf: row.fx_as_of, count: row.count, etag: row.etag, fetchedAt: row.fetched_at };
-  }
-
-  /** The snapshot's rows for a batch of names, in one query per 500; a name the snapshot lacks is left out. */
-  prices(venue: 'steam', names: readonly string[]): Map<string, StoredPrice> {
-    const out = new Map<string, StoredPrice>();
-    for (let start = 0; start < names.length; start += 500) {
-      const chunk = names.slice(start, start + 500);
-      const rows = this.db.prepare(`SELECT * FROM price_snapshot WHERE venue=? AND name IN (${chunk.map(() => '?').join(',')})`).all(venue, ...chunk) as PriceRow[];
-      for (const row of rows) out.set(row.name, toStoredPrice(row));
-    }
-    return out;
   }
 
   // ── valuation history ──────────────────────────────────────────────────────────────────────
@@ -548,31 +591,15 @@ export class MarketDataStore {
   }
 
   /** Row counts per table, for a status line and for tests. */
-  counts(): Record<'book' | 'book_daily' | 'name_status' | 'history' | 'curve' | 'fx_snapshot' | 'valuation_point' | 'valuation_part' | 'price_snapshot', number> {
+  counts(): Record<'book' | 'book_daily' | 'name_status' | 'history' | 'curve' | 'fx_snapshot' | 'valuation_point' | 'valuation_part' | 'quote' | 'trend', number> {
     const count = (table: string): number => (this.db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
     return {
       book: count('book'), book_daily: count('book_daily'), name_status: count('name_status'), history: count('history'), curve: count('curve'),
-      fx_snapshot: count('fx_snapshot'), valuation_point: count('valuation_point'), valuation_part: count('valuation_part'), price_snapshot: count('price_snapshot')
+      fx_snapshot: count('fx_snapshot'), valuation_point: count('valuation_point'), valuation_part: count('valuation_part'), quote: count('quote'), trend: count('trend')
     };
   }
 }
 
-function toStoredPrice(row: PriceRow): StoredPrice {
-  return {
-    venue: row.venue,
-    name: row.name,
-    lowestAskCents: row.lowest_ask_cents,
-    highestBidCents: row.highest_bid_cents,
-    askUnits: row.ask_units,
-    bidUnits: row.bid_units,
-    bids: (JSON.parse(row.bids_json) as Array<[number, number]>).map(([priceCents, quantity]) => ({ priceCents, quantity })),
-    asOf: row.as_of,
-    absent: row.absent === 1,
-    median7dCents: row.median_7d_cents,
-    median30dCents: row.median_30d_cents,
-    volume30d: row.volume_30d
-  };
-}
 
 function toStoredBook(row: BookRow): StoredBook {
   const levels = (json: string): Array<{ priceCents: number; quantity: number }> =>

@@ -1,25 +1,9 @@
-<svg width="1024" height="1024" viewBox="150 150 724 724" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <title>Amber bar chart icon with gradient background</title>
-  <desc>Five amber pill-shaped bars inside a rounded square with a bottom-to-top dark slate gradient.</desc>
-
-  <defs>
-    <linearGradient id="bg" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0%" stop-color="#0B0F14"/>
-      <stop offset="100%" stop-color="#1e2d40"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Rounded square background: bottom-to-top gradient -->
-  <rect x="156" y="176" width="712" height="672" rx="82" fill="url(#bg)"/>
-
-  <!-- Bars: fill and outline are intentionally the same colour -->
-  <rect x="216" y="650" width="64" height="104" rx="32" fill="#fbbf24" stroke="#fbbf24" stroke-width="10"/>
-
-  <rect x="304" y="335" width="68" height="419" rx="34" fill="#fbbf24" stroke="#fbbf24" stroke-width="10"/>
-
-  <rect x="398" y="555" width="136" height="199" rx="34" fill="#fbbf24" stroke="#fbbf24" stroke-width="10"/>
-
-  <rect x="568" y="240" width="68" height="514" rx="34" fill="#fbbf24" stroke="#fbbf24" stroke-width="10"/>
-
-  <rect x="662" y="682" width="184" height="72" rx="36" fill="#fbbf24" stroke="#fbbf24" stroke-width="10"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Cratekeep</title>
+  <desc>A crate whose lid is a battlement, closed with a latch.</desc>
+  <rect width="512" height="512" rx="96" fill="#2C332B"/>
+  <path fill="#EAE6D6" d="M88 108h76v48h54v-48h76v48h54v-48h76v112H88z"/>
+  <path fill="#EAE6D6" d="M88 248h336v136a24 24 0 0 1-24 24H112a24 24 0 0 1-24-24z"/>
+  <path fill="#2C332B" d="M206 196h100v112a14 14 0 0 1-14 14h-72a14 14 0 0 1-14-14z"/>
+  <rect x="232" y="222" width="48" height="74" rx="6" fill="#EAE6D6"/>
 </svg>

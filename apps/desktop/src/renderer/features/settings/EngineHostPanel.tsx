@@ -104,7 +104,7 @@ export function EngineHostPanel(): React.JSX.Element {
         </p>
         <KeyValue rows={[
           { label: 'Engine', value: status === null ? '…' : remote ? `${remote.label} · ${remote.url}` : 'On this computer' },
-          { label: 'This desktop', value: status ? `CSlytics ${status.desktopVersion}` : '…' },
+          { label: 'This desktop', value: status ? `Cratekeep ${status.desktopVersion}` : '…' },
           ...(saved ? [{ label: 'Saved host', value: `${saved.label} · ${saved.url}` }] : []),
           ...(remote ? [
             { label: 'Host build', value: remote.build ?? 'Not reported by this host' },

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { STEAM_CURRENCY_CODES, currencyByCode } from '@cslytics/market-data';
+import { STEAM_CURRENCY_CODES, currencyByCode } from '@cratekeep/market-data';
 import { Icon } from '../../components/Icon.js';
 import { Caption, Notice, Panel, PanelHeader, Select, Switch } from '../../components/ui.js';
 import { chooseBaseCurrency, setAccountPagesInBase, useCurrency } from '../../lib/currency.js';
@@ -15,7 +15,7 @@ import { chooseBaseCurrency, setAccountPagesInBase, useCurrency } from '../../li
 const EXPLANATIONS = {
   base: 'The currency your portfolio totals and cross-account figures are shown in. Converted figures are marked ≈ and show the original amount, the rate and its date on hover. This never changes what Steam or CSFloat charge or pay. Default: the wallet currency of the first account you added.',
   pages: "Off: an account's pages show its own currencies. Steam figures are in that account's wallet currency, CSFloat figures are in USD. On: those figures are converted to your base currency as well. Prices you type are always in the account's own currency.",
-  conversion: 'Rates come from CSlytics\'s daily snapshot. Steam converts at its own rate, so a converted figure is approximate. If no rate is available for a currency, that figure stays unconverted and is left out of totals, and the total says so.'
+  conversion: 'Rates are read once a day from ExchangeRate-API. Steam converts at its own rate, so a converted figure is approximate. If no rate is available for a currency, that figure stays unconverted and is left out of totals, and the total says so.'
 } as const;
 
 type Topic = keyof typeof EXPLANATIONS;

@@ -1,4 +1,4 @@
-import type { ConfirmationKind } from '@cslytics/ports';
+import type { ConfirmationKind } from '@cratekeep/ports';
 import type { CommandAuthority } from './alphabets.js';
 import type { ActionRow, EngineDatabase } from './database.js';
 import { OrderStore } from './orders.js';

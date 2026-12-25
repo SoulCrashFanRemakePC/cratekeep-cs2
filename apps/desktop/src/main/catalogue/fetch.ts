@@ -1,22 +1,11 @@
 import { net } from 'electron';
-import { CATALOGUE_HOST, CSFLOAT_SCHEMA_URL } from '@cslytics/catalogue';
+import { CSFLOAT_SCHEMA_URL, isCatalogueUrl } from '@cratekeep/catalogue';
 import { desktopUserAgent } from '../release/fetch.js';
 
-/**
- * Catalogue downloads go through Chromium's `net.fetch`.
- *
- * Chrome and Firefox reach this host on networks where Node, curl and a default
- * Electron TCP fetch time out — Cloudflare is on HTTP/3, and TCP :443 is what
- * dies. `index.ts` enables QUIC before `ready` so this call can take the same
- * path. The URL is refused if it ever leaves the compiled catalogue host.
- */
+/** The open item dataset, through Chromium's stack, and nothing else on that host. No cookie, no account. */
 export function catalogueFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
-  if (url.protocol !== 'https:' || url.hostname !== CATALOGUE_HOST) {
-    return Promise.reject(new Error(`catalogue: refused ${url.hostname}`));
-  }
-  // Which build is asking, and nothing about who (desktop release plan D7). Added here rather than
-  // in the catalogue package, which `check:assets` keeps free of every header that could identify.
+  if (!isCatalogueUrl(url)) return Promise.reject(new Error(`catalogue: refused ${url.hostname}${url.pathname}`));
   const headers = new Headers(init?.headers);
   headers.set('User-Agent', desktopUserAgent());
   return net.fetch(url.toString(), { ...init, headers }) as Promise<Response>;

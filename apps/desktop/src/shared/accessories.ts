@@ -1,5 +1,5 @@
-import type { AppliedAccessory } from '@cslytics/engine';
-import type { Figure } from '@cslytics/market-data';
+import type { AppliedAccessory } from '@cratekeep/engine';
+import type { Figure } from '@cratekeep/market-data';
 
 /**
  * What main answers about the stickers, patches and charm applied to an item. Types only: the

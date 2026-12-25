@@ -1,6 +1,6 @@
 import type {
   AccountId, CredentialVault, CsfloatCredentialRef, CsfloatMarketBid, CsfloatMarketListing, CsfloatMarketPort, CsfloatReadResult, CsfloatSalesDay
-} from '@cslytics/ports';
+} from '@cratekeep/ports';
 import { CsfloatTransport, requireKey } from './transport.js';
 import { id, readResult, record, timestamp } from './outcome.js';
 

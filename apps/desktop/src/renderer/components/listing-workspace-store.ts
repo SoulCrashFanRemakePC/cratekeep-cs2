@@ -1,4 +1,4 @@
-import { quoteFromBuyer, quoteFromReceive, type FeeTerms } from '@cslytics/ports';
+import { quoteFromBuyer, quoteFromReceive, type FeeTerms } from '@cratekeep/ports';
 import type { IconName } from './Icon.js';
 import type { NamedAccessory } from '../../shared/accessories.js';
 import { formatCountdown, parseMoney } from '../lib/labels.js';

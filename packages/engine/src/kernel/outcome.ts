@@ -1,4 +1,4 @@
-import type { Ambiguous } from '@cslytics/ports';
+import type { Ambiguous } from '@cratekeep/ports';
 
 export type AmbiguityCause = Ambiguous['cause'];
 

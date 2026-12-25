@@ -1,4 +1,4 @@
-import { KIT_ATTRIBUTES_BY_ITEM, KIT_ATTRIBUTES_BY_QUALITY } from '@cslytics/ports';
+import { KIT_ATTRIBUTES_BY_ITEM, KIT_ATTRIBUTES_BY_QUALITY } from '@cratekeep/ports';
 import { TransferStore } from '../../db/transfers.js';
 import { OFFER_RESPONSE_COMMANDS, type OfferResponse } from '../../db/trades.js';
 import { CsfloatStore } from '../../db/csfloat.js';
@@ -435,7 +435,7 @@ function entriesSql(accounts: readonly string[], asOf: string, where: EntryFilte
             EXISTS (SELECT 1 FROM work_step s INDEXED BY work_step_offer JOIN transfer_detail d ON d.step_id=s.id WHERE s.account_id=e.accountId AND s.offer_id=e.offerId)
             OR EXISTS (SELECT 1 FROM transfer_detail d INDEXED BY transfer_detail_destination CROSS JOIN work_step s ON s.id=d.step_id
               WHERE d.destination_account_id=e.accountId AND s.offer_id=e.offerId)
-            OR (e.message LIKE 'CSlytics transfer %' AND EXISTS (SELECT 1 FROM work_step s JOIN transfer_detail d ON d.step_id=s.id WHERE s.command_id=substr(e.message, 19)
+            OR (e.message LIKE 'Cratekeep transfer %' AND EXISTS (SELECT 1 FROM work_step s JOIN transfer_detail d ON d.step_id=s.id WHERE s.command_id=substr(e.message, 20)
               AND s.offer_id IS NULL AND e.accountId IN (s.account_id, d.destination_account_id)))) THEN 1 ELSE 0 END AS transferBatch,
         CASE WHEN (e.offerId IS NOT NULL AND (
             EXISTS (SELECT 1 FROM csfloat_trade c WHERE c.account_id=e.accountId AND c.offer_id=e.offerId)
@@ -608,7 +608,7 @@ function transferOf(database: EngineDatabase, base: EntryBase): TradeTransferLin
   // A send whose response was lost is correlated later, by the message it carried (`orchestrate/transfer.ts`).
   // Until then the offer is still this app's transfer, and saying "other" would be the wrong answer.
   const offer = database.statement('SELECT message FROM trade_offer WHERE account_id=? AND offer_id=?').get(base.accountId, base.offerId) as { message: string | null } | undefined;
-  const commandId = /^CSlytics transfer (\S+)$/.exec(offer?.message ?? '')?.[1];
+  const commandId = /^Cratekeep transfer (\S+)$/.exec(offer?.message ?? '')?.[1];
   if (!commandId) return null;
   const pending = database.statement(`SELECT s.command_id, s.account_id FROM work_step s JOIN transfer_detail d ON d.step_id=s.id
     WHERE s.kind='SEND' AND s.command_id=? AND s.offer_id IS NULL AND (s.account_id=? OR d.destination_account_id=?) LIMIT 1`).get(commandId, base.accountId, base.accountId) as SendRow | undefined;

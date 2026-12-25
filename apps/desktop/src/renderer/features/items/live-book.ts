@@ -1,4 +1,4 @@
-import type { BookLevel, OrderBook } from '@cslytics/market-data';
+import type { BookLevel, OrderBook } from '@cratekeep/market-data';
 
 /**
  * The Items page's live book: what one read changed against the read before it, which the page

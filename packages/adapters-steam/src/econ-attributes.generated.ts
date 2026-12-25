@@ -5,7 +5,7 @@
 //   pnpm schema:econ-attributes <items_game.txt> --commit=<sha>
 // and review the diff like code: a new attribute is a new row, and a changed encoding is a bug
 // somewhere until proven otherwise.
-import type { EconAttributeKind } from '@cslytics/ports';
+import type { EconAttributeKind } from '@cratekeep/ports';
 
 export const ECON_ATTRIBUTE_SCHEMA_COMMIT = 'd45f52d4b0a2c1450bffd5904a7d550be29d3b07';
 export const ECON_ATTRIBUTE_COUNT = 285;

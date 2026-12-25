@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { MarketplaceStatus } from '@cslytics/engine';
+import type { MarketplaceStatus } from '@cratekeep/engine';
 import type { AccountLaunch } from '../../../shared/api.js';
 import type { AccountCard } from '../accounts/account-card.js';
 import { Avatar } from '../../components/Avatar.js';
@@ -231,14 +231,14 @@ export function AccountOverview({ account, remote, connection, connecting, venue
         onConfirm={() => onClear('reset')}
         onClose={() => setClearing(null)}
       >
-        <p>This deletes everything CSlytics has recorded about <strong>{account.accountName}</strong> on this computer, then reads it again from Steam:</p>
+        <p>This deletes everything Cratekeep has recorded about <strong>{account.accountName}</strong> on this computer, then reads it again from Steam:</p>
         <ul>
           <li>items, storage units and the moves between them</li>
           <li>listings, buy orders, trades, market history and the ledger</li>
           <li>work still in progress, which Steam may still finish</li>
         </ul>
         <p>The Steam sign-in, the CSFloat key and this account's settings stay. Nothing on Steam or CSFloat is cancelled. History Steam no longer shows, such as old trades, cannot be read back.</p>
-        <p className="quiet">CSlytics restarts its engine to do this, so your other accounts reconnect a moment later.</p>
+        <p className="quiet">Cratekeep restarts its engine to do this, so your other accounts reconnect a moment later.</p>
       </ConfirmDialog>
 
       <ConfirmDialog
@@ -254,11 +254,11 @@ export function AccountOverview({ account, remote, connection, connecting, venue
         <p>This deletes <strong>{account.accountName}</strong> and all of its data from this computer:</p>
         <ul>
           <li>its saved Steam sign-in and CSFloat key</li>
-          <li>everything CSlytics recorded about it: items, listings, buy orders, trades, market history and the ledger</li>
+          <li>everything Cratekeep recorded about it: items, listings, buy orders, trades, market history and the ledger</li>
           <li>its settings here, and work still in progress, which Steam may still finish</li>
         </ul>
         <p>Nothing on Steam or CSFloat is cancelled. Adding the account again means signing in with Steam Guard or a QR code, and history Steam no longer shows cannot be read back.</p>
-        <p className="quiet">CSlytics restarts its engine to do this, so your other accounts reconnect a moment later.</p>
+        <p className="quiet">Cratekeep restarts its engine to do this, so your other accounts reconnect a moment later.</p>
       </ConfirmDialog>
 
       {signedIn && !remote ? (

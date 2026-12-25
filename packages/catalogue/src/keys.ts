@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto';
 import type { MatchKey } from './types.js';
 
 /**
- * The identity a catalogue entry is filed under is spelled once, in `@cslytics/ports` (`item-key.ts`),
+ * The identity a catalogue entry is filed under is spelled once, in `@cratekeep/ports` (`item-key.ts`),
  * and the engine keys its rows with the same functions. Only the file naming is the catalogue's own.
  */
-export { KIT_ATTRIBUTES_BY_ITEM, KIT_ATTRIBUTES_BY_QUALITY, attributeValue, commodityMatchKey, kitToken, matchKey } from '@cslytics/ports';
+export { KIT_ATTRIBUTES_BY_ITEM, KIT_ATTRIBUTES_BY_QUALITY, attributeValue, commodityMatchKey, kitToken, matchKey } from '@cratekeep/ports';
 
 /**
  * The filename a single-key lookup lives at, matching `free_export.market_name_hash`'s convention

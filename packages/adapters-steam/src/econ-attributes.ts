@@ -1,4 +1,4 @@
-import type { EconAttributeKind } from '@cslytics/ports';
+import type { EconAttributeKind } from '@cratekeep/ports';
 import { ECON_ATTRIBUTES } from './econ-attributes.generated.js';
 
 /**

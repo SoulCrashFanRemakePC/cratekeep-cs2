@@ -1,4 +1,4 @@
-import { currencyById, type AccountId, type MutationOutcome, type StoreApprovalOutcome, type StorePriceSheet, type StorePurchaseFinalizeRaw, type StorePurchaseInitRaw } from '@cslytics/ports';
+import { currencyById, type AccountId, type MutationOutcome, type StoreApprovalOutcome, type StorePriceSheet, type StorePurchaseFinalizeRaw, type StorePurchaseInitRaw } from '@cratekeep/ports';
 import type { ActionRow, ObservationRow } from '../db/database.js';
 import {
   InGameStoreStore, STORE_PURCHASE, parseItemIds, storeHopId,
@@ -46,7 +46,7 @@ export const STORE_AMOUNT_BASIS = 'EVIDENCED';
 
 /**
  * The label the sheet keys a wallet's prices by: the wallet currency's ISO code, from the one
- * currency table (`@cslytics/ports`). The sheet decides which labels it carries, not a list kept
+ * currency table (`@cratekeep/ports`). The sheet decides which labels it carries, not a list kept
  * here: the live sheet captured 2026-09-13 priced in 37 of the 41 wallet currencies and in none of
  * TRY, SEK, ARS or BYN, so a wallet in one of those reads no price from it.
  */

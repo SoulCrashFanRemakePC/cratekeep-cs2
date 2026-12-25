@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import type { InventoryPageRow, PageEnvelope, StoragePageRow } from '@cslytics/engine';
+import type { InventoryPageRow, PageEnvelope, StoragePageRow } from '@cratekeep/engine';
 import type { AppliedValue, NamedAccessory } from '../../../shared/accessories.js';
 import { PagedGrid } from '../../components/PagedGrid.js';
 import { ItemTile, TileAccountBadge, TileBadge, TileWear } from '../../components/ItemTile.js';

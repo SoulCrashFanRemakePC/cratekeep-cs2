@@ -1,4 +1,4 @@
-# `@cslytics/desktop`
+# `@cratekeep/desktop`
 
 The Windows Electron application: a window, a preload bridge, a main process, and one supervised
 utility process that owns the engine and the SQLite file.
@@ -32,7 +32,7 @@ missing `case` in `engine-runtime.ts`'s `dispatch`, or a schema that rejected th
 
 ## Rules
 
-- One Engine Runtime per profile. `@cslytics/runtime/lock` makes a second instance refuse rather than
+- One Engine Runtime per profile. `@cratekeep/runtime/lock` makes a second instance refuse rather than
   corrupt, and closing the window terminates the runtime (AUTH-08, SYS-01).
 - The renderer reads SQLite projections, never Steam. Sign-in is a dialog over the shell, never the
   front door, so the window opens on cached data with nothing connected.

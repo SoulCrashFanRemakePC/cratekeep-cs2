@@ -8,12 +8,14 @@ import {
   SteamTradeAdapter,
   type CheckoutHost,
   type CheckoutRequest
-} from '@cslytics/adapters-steam';
-import { CsfloatAccountAdapter, CsfloatBuyOrderAdapter, CsfloatListingAdapter, CsfloatInventoryAdapter, CsfloatMarketAdapter, CsfloatTradeAdapter, CsfloatTransport } from '@cslytics/adapters-csfloat';
-import { acquireRuntimeLock, createRuntimeDispatch, openTradingRecord, releaseRuntimeLock, RuntimeClock, type RuntimeCommand } from '@cslytics/runtime';
+} from '@cratekeep/adapters-steam';
+import { CsfloatAccountAdapter, CsfloatBuyOrderAdapter, CsfloatListingAdapter, CsfloatInventoryAdapter, CsfloatMarketAdapter, CsfloatTradeAdapter, CsfloatTransport } from '@cratekeep/adapters-csfloat';
+import { acquireRuntimeLock, createRuntimeDispatch, openTradingRecord, releaseRuntimeLock, RuntimeClock, type RuntimeCommand } from '@cratekeep/runtime';
 import { clearAccount, purgeRequestFrom, type PurgeOutcome } from './account-clear.js';
-import { SchemaBackupError, SchemaNewerThanAppError, TradingEngine, type EngineDatabase } from '@cslytics/engine';
-import type { CredentialVault, EnginePorts, StoreApprovalOutcome } from '@cslytics/ports';
+import { SchemaBackupError, SchemaNewerThanAppError, TradingEngine, type EngineDatabase } from '@cratekeep/engine';
+import type { CredentialVault, EnginePorts, StoreApprovalOutcome } from '@cratekeep/ports';
+import { dirname, join } from 'node:path';
+import { DemoWorld } from '@cratekeep/demo-steam';
 
 // Electron documents this as `process.parentPort` in a utility process. The `'electron'`
 // module's .d.ts still lists a named export, but the ESM export map does not have one —
@@ -117,32 +119,35 @@ class ParentVault implements CredentialVault {
 
 const clock = new RuntimeClock();
 const vault = new ParentVault();
+const demo = process.argv.includes('--demo') ? new DemoWorld(join(dirname(dbPath), 'demo-steam.json')) : null;
 const clients = new SteamClientSessionPool(vault);
-const auth = new SteamSessionAuthAdapter(vault, undefined, clients);
-const gc = new SteamGcAdapter(vault, 30_000, clients);
-const market = new SteamMarketAdapter(auth);
-const trade = new SteamTradeAdapter(auth);
-// The store shares the GC session `gc` holds. Its checkout is a window, and windows belong to
-// main: the runtime asks over parentPort the way it asks the vault, and main answers with what
-// the person did. The URL and cookies cross that one seam and are stored nowhere.
-const inGameStore = new SteamInGameStoreAdapter(gc, clients, new ParentCheckoutHost());
-const persona = new SteamPersonaAdapter(clients);
-// One vault instance for both venues, so a Steam token and a CSFloat key cannot be written by
-// two writers that do not know about each other (plan §3.8).
-const csfloatTransport = new CsfloatTransport();
-const csfloat = { account: new CsfloatAccountAdapter(vault,csfloatTransport), listings: new CsfloatListingAdapter(vault,csfloatTransport),
-  buyOrders: new CsfloatBuyOrderAdapter(vault,csfloatTransport),
-  inventory: new CsfloatInventoryAdapter(vault,csfloatTransport), trades: new CsfloatTradeAdapter(vault,csfloatTransport),
-  market: new CsfloatMarketAdapter(vault,csfloatTransport), vault };
-const ports: EnginePorts = { auth, gc, market, trade, inGameStore, persona, clock, csfloat };
+/** Steam and CSFloat themselves; or, for the demo, the make-believe Steam and no CSFloat. */
+function realPorts(): EnginePorts & { auth: { hasStoredCredential(id: string): Promise<boolean> } } {
+  const auth = new SteamSessionAuthAdapter(vault, undefined, clients);
+  const gc = new SteamGcAdapter(vault, 30_000, clients);
+  // The store shares the GC session `gc` holds. Its checkout is a window, and windows belong to
+  // main: the runtime asks over parentPort the way it asks the vault, and main answers with what
+  // the person did. The URL and cookies cross that one seam and are stored nowhere.
+  const inGameStore = new SteamInGameStoreAdapter(gc, clients, new ParentCheckoutHost());
+  // One vault instance for both venues, so a Steam token and a CSFloat key cannot be written by
+  // two writers that do not know about each other (plan §3.8).
+  const csfloatTransport = new CsfloatTransport();
+  const csfloat = { account: new CsfloatAccountAdapter(vault,csfloatTransport), listings: new CsfloatListingAdapter(vault,csfloatTransport),
+    buyOrders: new CsfloatBuyOrderAdapter(vault,csfloatTransport),
+    inventory: new CsfloatInventoryAdapter(vault,csfloatTransport), trades: new CsfloatTradeAdapter(vault,csfloatTransport),
+    market: new CsfloatMarketAdapter(vault,csfloatTransport), vault };
+  return { auth, gc, market: new SteamMarketAdapter(auth), trade: new SteamTradeAdapter(auth), inGameStore, persona: new SteamPersonaAdapter(clients), clock, csfloat };
+}
+const ports = demo ? demo.ports(clock) : realPorts();
 const database = await openRecord(dbPath);
 const engine = new TradingEngine(database, ports);
 // Removing or resetting an account restarts this process with the request on its command line.
 // Here and nowhere later: the engine is built but nothing has started, so no loop can write the
 // account's rows back, and no request can arrive until `ready` says how it went.
 const purgeRequest = purgeRequestFrom(process.argv.slice(3));
+if (demo) for (const account of demo.accounts) engine.ensureAccount(account.id, account.steamId64, account.accountName);
 const purge: PurgeOutcome | null = purgeRequest ? await clearAccount(engine, purgeRequest) : null;
-const dispatch = createRuntimeDispatch(engine, (id) => auth.hasStoredCredential(id));
+const dispatch = createRuntimeDispatch(engine, (id) => ports.auth.hasStoredCredential(id));
 
 /**
  * The runtime's one unprompted message to the rest of the app.

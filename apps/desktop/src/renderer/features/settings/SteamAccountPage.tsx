@@ -72,7 +72,7 @@ const SESSION_INFO = (
         from this app while Steam keeps working; close the game there, then reconnect here.
       </p>
       <p>
-        Signing in saves a Steam login token, encrypted by Windows, so later launches reconnect
+        Signing in saves a Steam login token, encrypted on this computer, so later launches reconnect
         without a password or Guard code. Your password is not saved, and neither are your Steam
         Guard secrets: new listings and trade offers wait for you to confirm them in the Steam
         Mobile app.
@@ -306,7 +306,7 @@ function LaunchPanel({ launch, onLaunch }: {
   };
   return (
     <Panel>
-      <PanelHeader icon="play" title="When CSlytics opens" />
+      <PanelHeader icon="play" title="When Cratekeep opens" />
       <div className="panel-body stack">
         <Switch
           checked={launch?.signIn ?? true}

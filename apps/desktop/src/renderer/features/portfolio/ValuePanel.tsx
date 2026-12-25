@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import type { UnpricedReason, Valuation } from '@cslytics/market-data';
-import type { CurvesSource, PortfolioValuation } from '../../../shared/market.js';
+import type { UnpricedReason } from '@cratekeep/market-data';
+import { VENUES } from '@cratekeep/market-data';
+import type { PriceSource } from '../../../shared/api.js';
 import type { AccountHoldings } from '../../lib/types.js';
 import { Caption, Empty, Notice, Panel, PanelHeader, Skeleton, Spinner } from '../../components/ui.js';
 import { conversionNote, currencyCodeOf, formatAmount, formatConverted } from '../../lib/money.js';
@@ -46,16 +47,13 @@ export function ValuePanel({ state, holdings }: { state: ValuationState; holding
     label: 'How the inventory is valued',
     content: (
       <>
-        Market value is each item at the midpoint of Steam&apos;s lowest ask and highest bid; an item with only one side uses that side.
+        With Steam as the price source, market value is each item at the midpoint of the lowest ask and the highest bid; with a marketplace chosen in Settings, it is that marketplace&apos;s lowest listing.
         A listed item is valued as an item, not at its asking price.
-        {answer?.curves && answer.curves.skins > 0
-          ? ' Float value is the same items with each skin at its own float on the Steam float curve, which CSlytics fits each day to Steam\'s listings, so two skins of one name can be worth different amounts. It sits beside the market value and never replaces it; the curves are in US dollars and convert at CSlytics\'s daily rate.'
-          : ''}
-        {answer?.prices
-          ? ` ${answer.prices.coveredKinds.toLocaleString()} of the kinds held are priced from CSlytics's hourly snapshot of Steam's books, in US dollars from ${formatClock(answer.prices.generatedAt)}${answer.base !== 'USD' ? `, converted to ${answer.base} at CSlytics's rate${answer.valuation?.fx ? ` of ${answer.valuation.fx.asOf}${answer.valuation.fx.stale ? ' (stale)' : ''}` : ''}` : ''}.`
-          : ''}
+        {answer?.prices && answer.prices.source !== 'steam'
+          ? ` ${answer.prices.coveredKinds.toLocaleString()} of the kinds held are priced from the lowest listing on ${sourceLabel(answer.prices.source)}, read at ${formatClock(answer.prices.fetchedAt)}, in US dollars.`
+          : answer?.prices ? ` ${answer.prices.coveredKinds.toLocaleString()} kinds are at a published Steam price until Steam's own book for them has been read.` : ''}
         {answer?.observedIn && answer.observedIn !== answer.base
-          ? ` Steam prices read from this connection are in ${answer.observedIn}, converted to ${answer.base} at CSlytics's rate${answer.valuation?.fx ? ` of ${answer.valuation.fx.asOf}${answer.valuation.fx.stale ? ' (stale)' : ''}` : ''}; Steam converts at its own.`
+          ? ` Steam prices read from this connection are in ${answer.observedIn}, converted to ${answer.base} at the day's rate${answer.valuation?.fx ? ` of ${answer.valuation.fx.asOf}${answer.valuation.fx.stale ? ' (stale)' : ''}` : ''}; Steam converts at its own.`
           : answer?.observedIn ? ` Steam prices read from this connection are in ${answer.observedIn}.` : ''}
       </>
     )
@@ -72,9 +70,9 @@ export function ValuePanel({ state, holdings }: { state: ValuationState; holding
     );
   }
 
-  const { base, valuation, status, curves } = answer;
-  // The float value has a card only when something held has a float to price.
-  const floats = curves !== null && curves.skins > 0 ? curves : null;
+  const { base, valuation, status } = answer;
+  // A marketplace's list has asks and no buy orders, so what a sale would bring now is Steam's to answer.
+  const sellable = answer.prices === null || answer.prices.source === 'steam';
   const reasons: CardLine[] = valuation
     ? Object.entries(valuation.unpricedUnitsByReason).map(([reason, units]) => ({ key: reason, label: REASON_LABEL[reason as UnpricedReason], value: plural(units ?? 0, 'unit') }))
     : [];
@@ -95,8 +93,8 @@ export function ValuePanel({ state, holdings }: { state: ValuationState; holding
             {answer.fill === 'stopped'
               ? <Notice tone="warn">Steam asked this machine to slow down; prices resume at {status.stoppedUntil ? formatClock(status.stoppedUntil) : 'later'}.</Notice>
               : <Caption icon="loader" tone="quiet">{pricingProgress(answer)}</Caption>}
-            <div className={`metrics value-cards${floats ? ' with-float' : ''}`} aria-hidden="true">
-              {Array.from({ length: floats ? 5 : 4 }, (_, n) => n).map((n) => (
+            <div className="metrics value-cards" aria-hidden="true">
+              {Array.from({ length: 4 }, (_, n) => n).map((n) => (
                 <article key={n} className="metric value-card">
                   <Skeleton width={90} height={11} />
                   <div style={{ marginTop: 10 }}><Skeleton width={140} height={22} /></div>
@@ -107,21 +105,20 @@ export function ValuePanel({ state, holdings }: { state: ValuationState; holding
           </div>
         ) : (
           <>
-            <div className={`metrics value-cards${floats ? ' with-float' : ''}`} data-testid="portfolio-value-cards">
+            <div className="metrics value-cards" data-testid="portfolio-value-cards">
               <FigureCard
                 index={0}
                 title="Market value"
                 icon="trending-up"
                 hue="inventory"
                 testId="portfolio-inventory-value"
-                tip={`${plural(valuation.units.priced, 'unit')} at the midpoint of the lowest ask and the highest bid${answer.prices ? `, from CSlytics's hourly snapshot${answer.prices.bookKinds > 0 ? ` and ${plural(answer.prices.bookKinds, 'kind')} from Steam's book` : ''}` : ''}.`}
+                tip={sellable ? `${plural(valuation.units.priced, 'unit')} at the midpoint of Steam's lowest ask and highest bid.` : `${plural(valuation.units.priced, 'unit')} at the lowest listing on ${sourceLabel(answer.prices!.source)}.`}
                 value={valuation.marketValue.cents === null ? '—' : { figures: [{ code: currencyCodeOf(base), text: `≈ ${formatAmount(valuation.marketValue.cents, base)}` }] }}
                 lines={valuation.marketValue.subtotals.filter((row) => row.converted !== null).map((row) => ({
                   key: row.currency, label: formatAmount(row.cents, row.currency), value: formatConverted(row.converted!), tip: conversionNote(row.converted!)
                 }))}
               />
-              {floats ? <FloatValueCard answer={answer} valuation={valuation} curves={floats} index={1} /> : null}
-              <FigureCard
+              {sellable ? <FigureCard
                 index={2}
                 title="If sold now"
                 icon="tag"
@@ -131,7 +128,7 @@ export function ValuePanel({ state, holdings }: { state: ValuationState; holding
                 lines={valuation.marketValue.cents !== null && valuation.liquidation.cents !== null && valuation.marketValue.cents > 0
                   ? [{ label: 'Of market value', value: `${Math.round((valuation.liquidation.cents / valuation.marketValue.cents) * 100)}%` }]
                   : []}
-              />
+              /> : null}
               <FigureCard
                 index={3}
                 title="Items"
@@ -171,66 +168,7 @@ export function ValuePanel({ state, holdings }: { state: ValuationState; holding
   );
 }
 
-/**
- * The float value (plan D7): the market value again, with each skin at its own float on CSlytics's
- * Steam float curve. A second estimate beside the market value, never in the headline. It waits for
- * the curve fill alone (`floatValued`) and says how far the fill has got meanwhile, so the market
- * value, which needs no curve, is never held back for it.
- */
-function FloatValueCard({ answer, valuation, curves, index }: {
-  answer: PortfolioValuation;
-  valuation: Valuation;
-  curves: CurvesSource;
-  index: number;
-}): React.JSX.Element {
-  const { base } = answer;
-  const { fill } = curves;
-  const card = {
-    index,
-    title: 'Float value',
-    icon: 'waves',
-    testId: 'portfolio-float-value',
-    tip: "The market value again, with each skin at its own float on CSlytics's Steam float curve instead of the mid price, so two skins of one name can be worth different amounts. An estimate beside the market value; the total above never includes it."
-  } as const;
-  if (fill.state === 'no-feature') {
-    return <FigureCard {...card} state="no-feature" value="—" lines={[{ label: 'Float curves', value: 'not in your plan', tip: 'Your CSlytics plan does not include Steam float curves, so no skin has a float value.' }]} />;
-  }
-  if (!answer.floatValued) {
-    return <FigureCard {...card} state="reading" value={null} lines={[{ label: 'Reading float curves', value: `${fill.done.toLocaleString()} of ${fill.total.toLocaleString()}` }]} />;
-  }
-  const market = valuation.marketValue.cents;
-  const float = valuation.floatValue.cents;
-  const atMid = valuation.units.priced - curves.units;
-  const resumes = fill.resumesAt ? time(fill.resumesAt) : 'later';
-  const lines: CardLine[] = [
-    { key: 'float', label: 'At their float', value: plural(curves.units, 'unit'), tip: "Each skin at its own float on CSlytics's Steam float curve." },
-    ...(atMid > 0 ? [{ key: 'mid', label: 'At the mid price', value: plural(atMid, 'unit'), tip: 'Items without a float, and skins with no Steam curve, as Market value prices them.' }] : []),
-    ...(curves.withoutCurve.units > 0 ? [{ key: 'no-curve', label: 'No Steam curve', value: plural(curves.withoutCurve.units, 'skin'), tip: 'CSlytics publishes no Steam float curve for these skins, so they stay at the mid price.' }] : []),
-    ...(fill.state === 'deferred' && curves.notAsked.units > 0 ? [{
-      key: 'waiting', label: `Curves after ${resumes}`, value: plural(curves.notAsked.units, 'skin'),
-      tip: fill.deferredBy === 'sign-in'
-        ? 'Float curves need your CSlytics sign-in. Until it is confirmed these skins stay at the mid price.'
-        : `CSlytics serves a limited number of float curves an hour. The rest are asked for at ${resumes}; until then these skins stay at the mid price.`
-    }] : []),
-    ...(market !== null && float !== null && market > 0 ? [{ key: 'against', label: 'Against market value', value: signedPercent(float, market) }] : [])
-  ];
-  return (
-    <FigureCard
-      {...card}
-      state={fill.state === 'deferred' ? 'deferred' : 'ready'}
-      value={float === null ? '—' : { figures: [{ code: currencyCodeOf(base), text: `≈ ${formatAmount(float, base)}` }] }}
-      lines={lines}
-    />
-  );
-}
-
-/** How far one figure is above or below another, to a tenth of a percent, with its sign. */
-function signedPercent(value: number, of: number): string {
-  const percent = Math.round(((value - of) / of) * 1_000) / 10;
-  const sign = percent > 0 ? '+' : percent < 0 ? '−' : '';
-  return `${sign}${Math.abs(percent).toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
-}
-
-function time(iso: string): string {
-  return formatClock(iso);
+/** What a price source is called in a sentence. */
+export function sourceLabel(source: PriceSource): string {
+  return source === 'lowest' ? 'the cheapest marketplace' : VENUES[source].label;
 }

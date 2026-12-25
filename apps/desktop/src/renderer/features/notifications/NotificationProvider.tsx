@@ -2,7 +2,6 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { BodyVariant, ConditionKindId, EventKindId, Route } from './kinds.js';
 import { EMPTY_STATE, nextToastExpiry, reduce, type NotificationAction, type NotificationState } from './model.js';
 import { useCatalogueProducer } from './producers/catalogue.js';
-import { useReleaseProducer } from './producers/release.js';
 import { useVenueProducer } from './producers/venue.js';
 import { useWorkFailureProducer } from './producers/work.js';
 import { useEngineFactsProducer } from './producers/engine.js';
@@ -106,7 +105,6 @@ function Producers({ api }: { api: NotificationApi }): null {
   useVenueProducer(api);
   useWorkFailureProducer(api);
   useEngineFactsProducer(api);
-  useReleaseProducer(api);
   useEngineHostProducer(api);
   return null;
 }

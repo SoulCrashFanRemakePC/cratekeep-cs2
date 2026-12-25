@@ -1,5 +1,5 @@
-import { STORE_DEF_INDEX_BY_NAME } from '@cslytics/catalogue';
-import type { StoreSheetView } from '@cslytics/engine';
+import { STORE_DEF_INDEX_BY_NAME } from '@cratekeep/catalogue';
+import type { StoreSheetView } from '@cratekeep/engine';
 import type { CatalogueMediator } from './catalogue/mediator.js';
 
 /**

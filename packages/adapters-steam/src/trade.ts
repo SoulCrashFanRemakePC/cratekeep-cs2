@@ -8,8 +8,8 @@ import type {
   TradeLine,
   TradeOffer,
   TradeOffersPage
-} from '@cslytics/ports';
-import type { HoldDurations, MutationOutcome, SendOfferRequest, TradeInventoryPage, TradeUrl } from '@cslytics/ports';
+} from '@cratekeep/ports';
+import type { HoldDurations, MutationOutcome, SendOfferRequest, TradeInventoryPage, TradeUrl } from '@cratekeep/ports';
 import { tradeMutationOutcome } from './trade-outcome.js';
 import { cookieHeader, cookieJar, mergeSetCookies } from './market.js';
 export { tradeMutationOutcome } from './trade-outcome.js';
@@ -150,7 +150,7 @@ export class SteamTradeAdapter implements SteamTradePort {
       method: fields ? 'POST' : 'GET', redirect: fields ? 'error' : 'manual',
       headers: { Cookie: cookieHeader([...jar.values()]),
         Origin: 'https://steamcommunity.com', Referer: `https://steamcommunity.com${referer}`,
-        'User-Agent': 'Mozilla/5.0 CSlyticsTradingDesktop/0.1',
+        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) Cratekeep/1.0',
         ...(fields ? { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' } : {}) },
       ...(fields ? { body: new URLSearchParams({ ...fields, sessionid: session.sessionId }) } : {}),
       signal: AbortSignal.timeout(this.timeoutMs)
@@ -267,7 +267,7 @@ export class SteamTradeAdapter implements SteamTradePort {
     url.searchParams.set('access_token', token);
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
     const response = await this.fetchImpl(url, {
-      headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 CSlyticsTradingDesktop/0.1' },
+      headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) Cratekeep/1.0' },
       signal: AbortSignal.timeout(this.timeoutMs)
     }).catch(() => { throw new Error(`${method} transport failed`); });
     const text = await response.text();

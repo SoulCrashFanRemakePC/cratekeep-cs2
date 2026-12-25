@@ -1,13 +1,13 @@
-import type { SteamCurrency } from '@cslytics/ports';
+import type { SteamCurrency } from '@cratekeep/ports';
 
 /**
  * How Valve prints a Steam currency's hundredths. The table it reads, `STEAM_CURRENCIES`, is in
- * `@cslytics/ports` (`currency.ts`), the one copy the engine, this package and the window share;
+ * `@cratekeep/ports` (`currency.ts`), the one copy the engine, this package and the window share;
  * it is re-exported here so that every money figure this package and the window format comes from
  * one import.
  */
 
-export { STEAM_CURRENCIES, STEAM_CURRENCY_CODES, currencyByCode, currencyById, type SteamCurrency } from '@cslytics/ports';
+export { STEAM_CURRENCIES, STEAM_CURRENCY_CODES, currencyByCode, currencyById, type SteamCurrency } from '@cratekeep/ports';
 
 /**
  * Hundredths of a currency as Valve prints them, without the symbol: `1,129.27`, `42,--` becomes

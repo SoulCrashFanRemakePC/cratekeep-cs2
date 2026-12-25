@@ -1,4 +1,4 @@
-import type { MutationOutcome } from '@cslytics/ports';
+import type { MutationOutcome } from '@cratekeep/ports';
 
 /**
  * How long a send Steam refused for its cap on outstanding offers (5 to one recipient, 30 in all)

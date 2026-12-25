@@ -14,7 +14,7 @@ import { withoutWear } from './skin-name.js';
 
 export type RecentItem = { name: string; imageUrl: string | null };
 
-const KEY = 'cslytics.items.recent';
+const KEY = 'cratekeep.items.recent';
 const MAX = 8;
 
 export function recentItems(): RecentItem[] {

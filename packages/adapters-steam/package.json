@@ -1,5 +1,5 @@
 {
-  "name": "@cslytics/adapters-steam",
+  "name": "@cratekeep/adapters-steam",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,8 +10,8 @@
     "./trade": "./src/trade.ts"
   },
   "dependencies": {
-    "@cslytics/market-data": "workspace:*",
-    "@cslytics/ports": "workspace:*",
+    "@cratekeep/market-data": "workspace:*",
+    "@cratekeep/ports": "workspace:*",
     "globaloffensive": "^3.2.0",
     "long": "^5.3.2",
     "lzma": "^2.3.2",

@@ -9,7 +9,7 @@ import type {
   CsfloatReadResult,
   CsfloatStanding,
   CsfloatUpdateResult
-} from '@cslytics/ports';
+} from '@cratekeep/ports';
 import { readResult, venueRefusal } from './outcome.js';
 import { CsfloatTransport, requireKey, type CsfloatResponse, type CsfloatTransportResult } from './transport.js';
 

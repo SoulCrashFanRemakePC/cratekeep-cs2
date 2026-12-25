@@ -1,4 +1,4 @@
-import type { CsfloatReadResult, MutationOutcome } from '@cslytics/ports';
+import type { CsfloatReadResult, MutationOutcome } from '@cratekeep/ports';
 import type { CsfloatRate, CsfloatTransportResult } from './transport.js';
 
 /**

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import type { InventoryFilter, InventoryGroupRow, PageEnvelope, SelectionSnapshot, StoragePageRow } from '@cslytics/engine';
+import type { InventoryFilter, InventoryGroupRow, PageEnvelope, SelectionSnapshot, StoragePageRow } from '@cratekeep/engine';
 import { PagedRows } from '../../components/PagedRows.js';
 import { Badge, Button, Check, DetailView, Drawer, Empty, IconButton, Notice, Panel, Segmented, Thumbnail } from '../../components/ui.js';
 import { PageHeader } from '../../components/PageHeader.js';
@@ -112,7 +112,7 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
 }): React.JSX.Element {
   const { chips, setChips, scope, queryScope, scopeAccounts } = useScopedChips(accountIds, accounts);
   const [view, setView] = useState<'grouped' | 'tiles'>(() => (
-    typeof localStorage !== 'undefined' && localStorage.getItem('cslytics.inventory.view') === 'tiles' ? 'tiles' : 'grouped'
+    typeof localStorage !== 'undefined' && localStorage.getItem('cratekeep.inventory.view') === 'tiles' ? 'tiles' : 'grouped'
   ));
   const [subject, setSubject] = useState<NamedItem | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -410,7 +410,7 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
           label="Inventory view"
           value={view}
           options={[{ id: 'grouped', label: 'Grouped', icon: 'layers' }, { id: 'tiles', label: 'Tiles', icon: 'dashboard' }]}
-          onChange={(next) => { setView(next); localStorage.setItem('cslytics.inventory.view', next); }}
+          onChange={(next) => { setView(next); localStorage.setItem('cratekeep.inventory.view', next); }}
         />
         <Button size="sm" variant="ghost" icon="x" disabled={count === 0} onClick={clearSelection}>Clear selection</Button>
       </>}

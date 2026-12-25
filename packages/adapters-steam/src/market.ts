@@ -15,9 +15,9 @@ import type {
   SteamAuthPort,
   SteamMarketPort,
   Wallet
-} from '@cslytics/ports';
-import { MARKET_ACTION_TIMEOUT_MS, listingPriceChangeAnswer } from '@cslytics/ports';
-import { orderBookUrl, parseOrderBook } from '@cslytics/market-data';
+} from '@cratekeep/ports';
+import { MARKET_ACTION_TIMEOUT_MS, listingPriceChangeAnswer } from '@cratekeep/ports';
+import { orderBookUrl, parseOrderBook } from '@cratekeep/market-data';
 
 const MARKET_BASE = 'https://steamcommunity.com/market';
 
@@ -404,7 +404,7 @@ export class SteamMarketAdapter implements SteamMarketPort {
    *
    * The minimum belongs to a currency's fee table and moves rarely, so it is asked for at most
    * every six hours an account, hourly while Steam does not answer, and remembered in between. It
-   * never fails the wallet read: without it the fee table in `@cslytics/ports` answers.
+   * never fails the wallet read: without it the fee table in `@cratekeep/ports` answers.
    *
    * The same body carries the account's billing address. Only `wallet_info` is read, and the body
    * is neither kept nor logged.
@@ -433,7 +433,7 @@ export class SteamMarketAdapter implements SteamMarketPort {
   /**
    * The account's own read of the 2026 order book, the one price read that carries a session
    * (portfolio and pricing plan D5, D17): the URL and the parser are the anonymous read's
-   * (`@cslytics/market-data`), the cookies are the account's, so an answer pinned to the wallet is
+   * (`@cratekeep/market-data`), the cookies are the account's, so an answer pinned to the wallet is
    * in the wallet's currency. `eCurrency` is read from the body and never assumed. A name with no
    * market answers `success:false` and is `null` here, never a zero; anything else that is not a
    * book throws, because an empty book would read as a market with nothing in it.
@@ -515,7 +515,7 @@ export class SteamMarketAdapter implements SteamMarketPort {
     if (method === 'GET') return this.getFollowingCommunityRedirects(cookies, url, init, timeoutMs);
     const headers = new Headers(init.headers);
     headers.set('Cookie', cookieHeader(cookies));
-    headers.set('User-Agent', 'Mozilla/5.0 CSlyticsTradingDesktop/0.1');
+    headers.set('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64) Cratekeep/1.0');
     return this.fetchImpl(url, { ...init, headers, signal: AbortSignal.timeout(timeoutMs) });
   }
 
@@ -533,7 +533,7 @@ export class SteamMarketAdapter implements SteamMarketPort {
     for (let hop = 0; hop < 8; hop += 1) {
       const headers = new Headers(init.headers);
       headers.set('Cookie', cookieHeader([...jar.values()]));
-      headers.set('User-Agent', 'Mozilla/5.0 CSlyticsTradingDesktop/0.1');
+      headers.set('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64) Cratekeep/1.0');
       const response = await this.fetchImpl(current, {
         ...init,
         method: 'GET',

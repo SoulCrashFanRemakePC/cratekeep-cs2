@@ -45,11 +45,11 @@ export type CurveSeries = { vertices: readonly CurveVertex[]; asOf: string | nul
 export type CurveSegments = { segments: ReadonlyArray<readonly CurveVertex[]>; asOf: string | null };
 export type CurveListing = { id: string; float: number | null; price: number };
 
-/** A published float curve, as `api.cslytics.com/member/v1/{venue}/curves/{sha256}.json` serves it to a signed-in desktop. */
+/** A float curve: what a skin asks at each float. Fitted on this machine from live listings (`fit.ts`). */
 export type CurveDoc = {
   venue: 'csfloat' | 'steam';
   marketHashName: string;
-  /** Always USD on the free CDN; carried rather than assumed. */
+  /** ISO code; CSFloat's listings are in USD. */
   currency: string;
   floatRange: { min: number; max: number } | null;
   computedAt: string | null;
@@ -69,8 +69,7 @@ export type FxRates = {
 };
 
 /**
- * One row of CSlytics's hourly Steam price snapshot (`/member/v1/steam/prices.json`): integer US
- * cents, buyer prices, as the order book gives them (portfolio prices plan D5). `null` is unknown,
+ * One name's price as a marketplace's public list gives it: integer US cents, buyer prices. `null` is unknown,
  * never zero. `asOf` is the time of the complete book the row came from, which differs by item
  * because the upstream reads each on its own cadence.
  */
@@ -88,20 +87,6 @@ export type PriceSnapshotRow = {
   median7dCents: number | null;
   median30dCents: number | null;
   volume30d: number | null;
-};
-
-/** The whole document: one venue, one currency, one generation, every name the upstream has served. */
-export type PriceSnapshot = {
-  venue: 'steam';
-  currency: 'USD';
-  schema: 1;
-  /** When the API box built the generation. */
-  generatedAt: string;
-  /** When the upstream built the snapshot it came from. */
-  exportedAt: string;
-  /** The FX snapshot every native figure was converted to USD by (plan D8). */
-  fxAsOf: string;
-  rows: readonly PriceSnapshotRow[];
 };
 
 /**

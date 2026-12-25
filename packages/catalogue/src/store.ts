@@ -1,5 +1,8 @@
 import { promises as fs } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { promisify } from 'node:util';
+import { gunzip } from 'node:zlib';
+import type { GoldPool } from './open-data.js';
 import type { CatalogueCollection, CatalogueEntry, MatchKey, UnresolvedReason } from './types.js';
 
 /**
@@ -23,6 +26,8 @@ export type StoredGeneration = {
   etag: string | null;
   entries: readonly CatalogueEntry[];
   collections: readonly CatalogueCollection[];
+  /** Absent in a file written before trade-ups were priced. */
+  goldPools?: readonly GoldPool[];
 };
 
 /** A key the server did not know, and when it is worth asking again. */
@@ -32,7 +37,18 @@ const GENERATION = 'generation.json';
 const MISSES = 'misses.json';
 
 export class CatalogueStore {
-  constructor(private readonly directory: string) {}
+  /** `bundle` is the generation shipped inside the app, gzipped, for a first launch with no network. */
+  constructor(private readonly directory: string, private readonly bundle: string | null = null) {}
+
+  async bundled(): Promise<StoredGeneration | null> {
+    if (this.bundle === null) return null;
+    try {
+      const parsed = JSON.parse((await promisify(gunzip)(await fs.readFile(this.bundle))).toString('utf8')) as StoredGeneration;
+      return typeof parsed?.revision === 'string' && Array.isArray(parsed?.entries) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
 
   /**
    * Load the current generation, or `null`.
@@ -88,6 +104,7 @@ export class CatalogueStore {
 export class MemoryCatalogueStore {
   private generation: StoredGeneration | null = null;
   private misses: Miss[] = [];
+  async bundled(): Promise<StoredGeneration | null> { return null; }
   async load(): Promise<StoredGeneration | null> { return this.generation; }
   async save(generation: StoredGeneration): Promise<void> { this.generation = generation; }
   async loadMisses(): Promise<Miss[]> { return this.misses.slice(); }

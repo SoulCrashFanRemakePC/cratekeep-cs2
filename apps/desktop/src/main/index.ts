@@ -1,17 +1,13 @@
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { app, BrowserWindow, ipcMain, Menu, nativeTheme, powerMonitor, protocol, shell } from 'electron';
-import { RUNTIME_COMMAND_TYPES } from '@cslytics/runtime/api';
-import { CATALOGUE_HOST, HttpCatalogueSource, IMAGE_SCHEME } from '@cslytics/catalogue';
-import { currencyById } from '@cslytics/market-data';
-import { REFRESH_TOKEN_KEY } from '@cslytics/cslytics-account';
-import { FEATURE_STEAM_CURVES, FEATURE_STEAM_PRICES, accessRefusal, hasFeature, requiredFeature } from '../shared/command-access.js';
-import { holdForGrant } from './market-data/grant.js';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, powerMonitor, protocol, safeStorage } from 'electron';
+import { RUNTIME_COMMAND_TYPES } from '@cratekeep/runtime/api';
+import { OpenCatalogueSource, IMAGE_SCHEME } from '@cratekeep/catalogue';
+import { currencyById } from '@cratekeep/market-data';
 import { MarketDataHost, SYSTEM_CLOCK } from './market-data/host.js';
 import { AccountBooks } from './market-data/account-books.js';
 import { CsfloatMarket, paintIndexOf, withConversions } from './market-data/csfloat-market.js';
-import { marketFetch, memberFetch } from './market-data/fetch.js';
-import { PricesRefresher } from './market-data/prices.js';
+import { marketFetch } from './market-data/fetch.js';
 import {
   inventoryPriceOrder, itemCurve, itemHistory, itemPage, itemVariants, itemWatch, portfolioHistory, portfolioValuation, recordValuation
 } from './market-data/portfolio.js';
@@ -19,8 +15,6 @@ import { ValuationRecorder } from './market-data/recorder.js';
 import { ImageCache } from './images/cache.js';
 import { imageFetch } from './images/fetch.js';
 import { ElectronCredentialVault } from './credential-vault.js';
-import { answerCslytics, createCslyticsAccount, readCslyticsSeed } from './cslytics-account/index.js';
-import { trustInterceptedHostsUnpackaged } from './unpackaged-certificates.js';
 import { createEngineSide, type EngineSide } from './engine/engine-side.js';
 import { LocalRuntimeTransport } from './engine/local-runtime.js';
 import { HostPageView } from './engine/host-page-view.js';
@@ -31,38 +25,42 @@ import { HoldingCounts, type GroupPage } from './catalogue/holding-counts.js';
 import { attachAccessories, type AppliedRow } from './catalogue/attach-accessories.js';
 import { priceAccessories, type AppliedPricing } from './market-data/applied-value.js';
 import type { NamedHoldingAccessories } from '../shared/accessories.js';
-import type { HoldingAccessories } from '@cslytics/engine';
+import type { HoldingAccessories } from '@cratekeep/engine';
 import { openCheckout } from './checkout/checkout-window.js';
 import { enrichStoreSheet, resolveStoreLines } from './store-names.js';
 import { DESKTOP_PRELOAD_ENTRY, HOST_PAGE_PRELOAD_ENTRY } from '../shared/build-contract.js';
 import { compareNames } from '../shared/name-order.js';
-import type { ReleaseStatus } from '../shared/release.js';
-import { desktopUserAgent, policyFetch } from './release/fetch.js';
-import { APP_ID, POLICY_URL, profileDirectory } from './release/identity.js';
-import { decide, summarize } from './release/policy.js';
-import { ReleasePolicySource } from './release/policy-source.js';
-import { DesktopUpdater } from './release/updater.js';
+import { desktopUserAgent } from './release/fetch.js';
+import { PRODUCT_NAME, WM_CLASS, profileDirectory } from './release/identity.js';
+import { choosePasswordStore, vaultProtection } from './linux/keyring.js';
+import { FileKeyStorage, LayeredStorage } from './linux/file-key.js';
+import { writeAutostart } from './linux/autostart.js';
+import { TrayIcon } from './linux/tray.js';
+import { Library, LIBRARY_FILE } from './workshop/library.js';
+import { Workshop } from './workshop/index.js';
+import { WORKSHOP_SURFACE, WORKSHOP_TYPES, type WorkshopCommand } from '../shared/workshop.js';
+import type { AppInfo } from '../shared/app-info.js';
+import { readDemoHistory, seedDemoProfile, seedDemoValues } from './demo/index.js';
 import { DESKTOP_VERSION } from './release/version.js';
-import { changelogEntryUrl } from '../shared/changelog.js';
 import { SettingsStore } from './settings-store.js';
 import { NotificationsStateStore } from './notifications-state-store.js';
 import { resolveTheme, THEMES, windowChrome, type ThemePreference } from '../shared/themes/index.js';
 
-// On a network that filters TLS, Chrome reached api.cslytics.com over HTTP/3 while
-// TCP :443 to Cloudflare timed out (measured). Electron does not enable QUIC unless asked,
-// so catalogue sync was aborting as `timeout` while Firefox and Chrome worked.
-app.commandLine.appendSwitch('enable-quic');
-app.commandLine.appendSwitch('origin-to-force-quic-on', `${CATALOGUE_HOST}:443`);
-app.commandLine.appendSwitch('enable-features', 'UseDnsHttpsSvcb,UseDnsHttpsSvcbAlpn');
+// The profile, before anything reads it: the single-instance lock below lives in it. A packaged copy is
+// pinned to ~/.config/Cratekeep so that no rename in a manifest can move a person's trading record; a
+// development run and `--user-data-dir` keep their own.
+/** Made-up accounts and prices in a profile of their own: no Steam, no network. */
+const DEMO = app.commandLine.hasSwitch('demo');
+/** Opened by the session rather than by a person: straight to the tray. */
+const HIDDEN = app.commandLine.hasSwitch('hidden');
+choosePasswordStore(app);
+if (process.platform === 'linux') app.commandLine.appendSwitch('class', WM_CLASS);
 
-// The profile, before anything reads it: the single-instance lock below lives in it. A packaged
-// copy is pinned to %APPDATA%\CSlytics so that no rename in a manifest can ever move a user's
-// trading record and saved logins; a development run and `--user-data-dir` keep their own
-// (desktop release plan D2).
 const pinnedProfile = profileDirectory({
   packaged: app.isPackaged,
   explicitUserDataDir: app.commandLine.hasSwitch('user-data-dir'),
-  appData: app.getPath('appData')
+  appData: app.getPath('appData'),
+  demo: DEMO
 });
 if (pinnedProfile) app.setPath('userData', pinnedProfile);
 
@@ -92,13 +90,12 @@ let engineSide: EngineSide | null = null;
 /** The view a connected host's page is shown in (plan D12), once there is a window to show it over. */
 let hostPageView: HostPageView | null = null;
 /** The caption strip's height in pixels; `--cs-titlebar` in `renderer/tokens.css` must equal it. */
-const TITLEBAR_HEIGHT = 32;
+const TITLEBAR_HEIGHT = 40;
 
 /**
  * The window and taskbar mark.
  *
- * Windows will not take an SVG here, so this is the raster of `renderer/assets/icon.svg`, the one
- * copy of the mark. Resolved from `out/main`, where this file is compiled.
+ * The raster of `renderer/assets/icon.svg`, the one copy of the mark, which a tray and a window both need. Resolved from `out/main`, where this file is compiled.
  */
 function appIconPath(): string {
   return join(__dirname, '../../resources/icon.png');
@@ -108,28 +105,14 @@ const acquiredLock = app.requestSingleInstanceLock();
 if (!acquiredLock) {
   app.quit();
 } else {
-  // Windows groups the taskbar button by this id. Without it, an unpackaged Electron run keeps
-  // the default Electron icon even when BrowserWindow is given ours.
-  if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
+  app.setName(PRODUCT_NAME);
   app.whenReady().then(() => {
     const userData = app.getPath('userData');
-    const vault = new ElectronCredentialVault(join(userData, 'credentials.enc.json'));
-    // The CSlytics sign-in that unlocks prices (CSlytics account sign-in plan §6, pricing behind
-    // sign-in plan §7). Read and verified beside the runtime, never ahead of it: nothing about Steam
-    // waits on the website. A journey's seeded sign-in puts its refresh token in the vault first, so
-    // recovery finds it as a person's would be. A grant without the portfolio stops its fill at once
-    // (plan §7.5): no Steam read is made for a name only the walled page would show.
-    const cslyticsSeed = readCslyticsSeed(userData);
-    const cslyticsChanged = (): void => {
-      notifyCslyticsChanged();
-      if (marketHost) holdForGrant(cslytics.status(), marketHost);
-    };
-    const cslytics = createCslyticsAccount({ userData, vault, onChange: cslyticsChanged, ...(cslyticsSeed ? { issuer: cslyticsSeed.issuer } : {}) });
-    const cslyticsReady = (cslyticsSeed ? vault.set(REFRESH_TOKEN_KEY, cslyticsSeed.refreshToken) : Promise.resolve())
-      .then(() => cslytics.start())
-      .catch(() => undefined);
-    void cslyticsReady.then(() => cslytics.verify()).catch(() => undefined);
-    setInterval(() => { void cslytics.verify().catch(() => undefined); }, 60 * 60_000);
+    if (DEMO) seedDemoProfile(userData, join(__dirname, '../../resources/catalogue.json.gz'));
+    // The desktop's keyring encrypts sign-ins; without one, a key file in the profile does, and Settings says which.
+    const protection = vaultProtection(safeStorage);
+    const vault = new ElectronCredentialVault(join(userData, 'credentials.enc.json'),
+      new LayeredStorage(safeStorage, new FileKeyStorage(join(userData, 'vault.key')), () => protection.kind === 'keyring'));
     // Preferences, read before the window exists so its first frame is already in the chosen theme.
     const settings = new SettingsStore(join(userData, 'settings.json'));
     settings.load();
@@ -138,7 +121,7 @@ if (!acquiredLock) {
     // watermark (remote engine host plan D11).
     let notificationsState = notificationsStateFor(userData, settings.current().engine);
     // Telling Chromium which way the theme leans is what makes scrollbars, a select's list and the
-    // page's `prefers-color-scheme` agree with it; `system` hands the question back to Windows.
+    // page's `prefers-color-scheme` agree with it; `system` hands the question back to the desktop.
     const followTheme = (preference: ThemePreference): void => {
       nativeTheme.themeSource = preference === 'system' ? 'system' : THEMES[preference].scheme;
     };
@@ -152,39 +135,12 @@ if (!acquiredLock) {
       appWindow.setBackgroundColor(colours.background);
       appWindow.setTitleBarOverlay({ color: colours.titlebar, symbolColor: colours.symbols, height: TITLEBAR_HEIGHT });
     };
-    // Windows changed its mind; only "Match Windows" listens, and the page repaints itself.
+    // The desktop changed its mind; only "Match the desktop" listens, and the page repaints itself.
     nativeTheme.on('updated', paintWindowChrome);
-    // The stop switch as last heard, then asked again at launch and hourly. No copy refuses
-    // nothing; a copy that cannot be refreshed keeps applying (desktop release plan §5).
-    const policy = new ReleasePolicySource(join(userData, 'release-policy.json'), POLICY_URL, policyFetch, desktopUserAgent());
-    policy.load();
-    const refreshPolicy = (): void => {
-      void policy.refresh(new Date())
-        .then((outcome) => {
-          if (outcome === 'applied') notifyReleaseChanged();
-          else if (outcome === 'invalid') console.warn('Release policy was not valid; the last good copy stands');
-        })
-        .catch(() => undefined);
-    };
-    refreshPolicy();
-    setInterval(refreshPolicy, 60 * 60_000);
-    const updater = new DesktopUpdater(app.isPackaged, desktopUserAgent(), notifyReleaseChanged);
-    updater.start();
-    const releaseStatus = (): ReleaseStatus => ({
-      version: DESKTOP_VERSION,
-      packaged: app.isPackaged,
-      update: updater.state(),
-      policy: summarize(policy.current(), DESKTOP_VERSION, policy.lastFetchedAt())
-    });
     // Names and art live here, in main, and never in the engine runtime. The mediator resolves a
     // search into identity keys on the way in and attaches names on the way out; the runtime below
     // is handed identity and returns identity.
     //
-    // A packaged build checks every host's certificate the ordinary way, these included. On a
-    // network that re-signs traffic, names and art fail to load rather than arriving as whatever
-    // that network chose to call an item. An unpackaged run excuses these hosts so development
-    // works behind such a filter; `check:deps` refuses any other override.
-    trustInterceptedHostsUnpackaged();
     // Pictures are main's to fetch, keep and serve. Registered before the window is created so a
     // first paint cannot race the handler and turn every tile into a placeholder for one render.
     const images = new ImageCache(join(userData, 'images'), imageFetch);
@@ -192,27 +148,22 @@ if (!acquiredLock) {
     void images.open()
       .then(() => console.info('Image cache', images.stats()))
       .catch((error) => console.warn('Image cache unavailable; art will be fetched every time', error));
-    const catalogue = new CatalogueMediator(userData, new HttpCatalogueSource('en', catalogueFetch, 45_000), csfloatSchemaFetch);
+    const catalogue = new CatalogueMediator(userData, new OpenCatalogueSource(catalogueFetch as typeof fetch), csfloatSchemaFetch, join(__dirname, '../../resources/catalogue.json.gz'));
     const catalogueOpened = catalogue.open();
-    // Prices: the market-data cache, its scheduler and the FX refresh, composed here and never in
-    // the runtime (portfolio and pricing plan D3). A read, an absence, a stop or a rate change
-    // reaches the window as a `market` surface change, coalesced so a 4 rps fill is not 4 repaints.
-    const market = new MarketDataHost(userData, {
+    // Prices: the market-data cache, its scheduler, the marketplaces' lists and the exchange rates,
+    // composed here and never in the runtime. A read, an absence, a stop or a rate change reaches the
+    // window as a `market` surface change, coalesced so a 4 rps fill is not 4 repaints.
+    const market: MarketDataHost = new MarketDataHost(userData, {
       fetch: marketFetch,
-      memberFetch,
       userAgent: desktopUserAgent(),
-      // The snapshot prices a name only while the grant holds its feature (portfolio prices plan D9).
-      snapshotGranted: () => hasFeature(cslytics.status(), FEATURE_STEAM_PRICES),
-      // Float curves are behind the sign-in too (pricing behind sign-in plan §7.4): main's gate has
-      // checked the feature before a curve is asked, and the request carries the access token.
-      curveBearer: async (fresh) => {
-        const answer = await cslytics.bearer({ fresh });
-        return answer.kind === 'ok' ? answer.token : null;
+      priceSource: () => settings.current().prices.source,
+      csfloatListings: async (name) => {
+        const reader = await csfloatReader();
+        if (reader === null) return null;
+        const { listings } = await csfloatMarket.book(reader, name);
+        return listings.value?.map((row) => ({ id: row.listingId, float: row.floatValue, priceCents: row.priceCents, auction: row.type === 'auction' })) ?? null;
       },
-      onCurveForbidden: () => { void cslytics.verify().catch(() => undefined); },
-      // Every held skin's Steam curve, which prices it at its own float (portfolio and pricing plan D18).
-      curvesGranted: () => hasFeature(cslytics.status(), FEATURE_STEAM_CURVES),
-      onCurvesChanged: notifyMarketChanged,
+      onQuotes: () => { workshop?.pricesChanged(); notifyMarketChanged(); },
       log: (message, detail) => console.warn(message, detail ?? ''),
       onEvent: (event) => {
         if (event.kind === 'book' || event.kind === 'absent' || event.kind === 'fill-complete' || event.kind === 'stopped' || event.kind === 'rate') notifyMarketChanged();
@@ -220,20 +171,15 @@ if (!acquiredLock) {
     });
     marketHost = market;
     market.start();
-    // CSlytics's hourly price snapshot, asked for only with the feature in the grant (portfolio
-    // prices plan §7.3). It starts once the stored sign-in has been read, so the first ask sees it.
-    const prices = new PricesRefresher({
-      source: market.source,
-      store: market.store,
-      account: cslytics,
-      clock: SYSTEM_CLOCK,
-      onChange: notifyMarketChanged,
-      log: (message, detail) => console.warn(message, detail ?? '')
-    });
-    pricesRefresher = prices;
-    void cslyticsReady.then(() => prices.start());
-    // The curve fill waits for the stored sign-in too, so its first ask has a token.
-    void cslyticsReady.then(() => market.curves.start());
+    /** The first account whose CSFloat key works: any key sees the same market. */
+    const csfloatReader = async (): Promise<string | null> => {
+      const accounts = await invokeRuntime({ type: 'accounts.list' }) as Array<{ id: string }>;
+      for (const { id } of accounts) {
+        const status = await invokeRuntime({ type: 'marketplace.status', accountId: id, venue: 'csfloat' }).catch(() => null) as { status?: string } | null;
+        if (status?.status === 'CONNECTED') return id;
+      }
+      return null;
+    };
     // An account's own read of a book, for a wallet the anonymous book is not priced for (plan
     // D17): relayed by the runtime, or a journey's seed when the profile carries one.
     const accountBooks = new AccountBooks({
@@ -245,34 +191,28 @@ if (!acquiredLock) {
       host: market, catalogue, settings: () => settings.current(), invoke: invokeRuntime, accountBooks,
       log: (message: string, detail?: unknown) => console.warn(message, detail ?? '')
     };
-    // What each account is worth, recorded once an hour whether or not the Portfolio is open
-    // (valuation history plan D7): from the engine's record and the price cache alone. It runs only
-    // while main would answer `portfolio.valuation` itself, so the stop switch and the sign-in wall
-    // hold for it as they do for the page, asked here exactly as the command path below asks them.
+    // What each account is worth, recorded once an hour whether or not the Portfolio is open: from the
+    // engine's record and the price cache alone.
     const recorder = new ValuationRecorder({
       record: (now) => recordValuation(marketDeps, now),
-      permitted: () => {
-        if (decide(policy.current(), DESKTOP_VERSION, 'portfolio.valuation').refused) return false;
-        return accessRefusal({ type: 'portfolio.valuation', accountIds: [] }, cslytics.status()) === null;
-      },
+      permitted: () => true,
       clock: SYSTEM_CLOCK,
       log: (message, detail) => console.warn(message, detail ?? '')
     });
     valuationRecorder = recorder;
-    // After the stored sign-in has been read, as the price snapshot starts, so the first pass sees the grant.
-    void cslyticsReady.then(() => recorder.start());
+    recorder.start();
     // What is applied to a holding: named by the catalogue, then priced from the snapshot already in
     // the cache, with what the stickers and the charm add to the item (`priceAccessories`). The
     // snapshot prices nothing without its feature in the grant, so signed out these are names alone.
     const appliedPricing: AppliedPricing = {
-      rows: (names) => market.coveredRows(names),
+      rows: (names) => market.listed(names),
       fx: () => market.store.latestFx() ?? null,
       settings: () => settings.current()
     };
     const applied = (held: HoldingAccessories[]): NamedHoldingAccessories[] => priceAccessories(appliedPricing, catalogue.nameAccessories(held));
     // CSFloat's market for the Items page, read with the account's own key through the runtime, or a
     // journey's seed when the profile carries one. Held in memory per name; never written anywhere.
-    const csfloatMarket = new CsfloatMarket({
+    const csfloatMarket: CsfloatMarket = new CsfloatMarket({
       invoke: invokeRuntime,
       now: () => new Date(),
       paintIndex: (name) => paintIndexOf(catalogue.variantsOf(name), name),
@@ -296,11 +236,7 @@ if (!acquiredLock) {
       .then(() => catalogue.sync())
       .then((outcome) => {
         console.info('Catalogue sync', outcome);
-        if (outcome.kind !== 'applied' && outcome.kind !== 'current') {
-          if (outcome.kind === 'unreachable' && outcome.detail.includes('HTML error page')) {
-            console.warn('Catalogue sync blocked: a web filter or proxy answered api.cslytics.com with an HTML page. Allow that host, then restart.');
-          } else console.warn('Catalogue sync did not apply', outcome);
-        }
+        if (outcome.kind !== 'applied' && outcome.kind !== 'current') console.warn('Catalogue sync did not apply', outcome);
         notifyCatalogueChanged();
       })
       .catch((error) => {
@@ -319,13 +255,13 @@ if (!acquiredLock) {
       vault,
       desktopVersion: DESKTOP_VERSION,
       local: () => new LocalRuntimeTransport({
-        userData,
+        userData, demo: DEMO,
         entry: join(__dirname, 'engine-runtime.js'),
         vault,
         checkout: (request) => openCheckout(request, BrowserWindow.getAllWindows()[0]),
         onNotice: relayChanged,
         // The preference the engine steers by, applied before any page can ask it (consolidation plan D13).
-        onReady: () => { void invokeRuntime({ type: 'csfloat.protection', enabled: settings.current().csfloat.protection }).catch(() => undefined); },
+        onReady: () => { void invokeRuntime({ type: 'csfloat.protection', enabled: settings.current().csfloat.protection }).catch(() => undefined); if (DEMO) { void readDemoHistory(invokeRuntime); void seedDemoValues(market.store); } },
         isQuitting: () => quitting
       }),
       onNotice: relayChanged,
@@ -333,6 +269,51 @@ if (!acquiredLock) {
     });
     engineSide = engine;
     engine.start();
+    const library = Library.open(join(userData, LIBRARY_FILE));
+    libraryFile = library;
+    const showWindow = (): void => {
+      if (!appWindow || appWindow.isDestroyed()) return;
+      if (appWindow.isMinimized()) appWindow.restore();
+      appWindow.show();
+      appWindow.focus();
+    };
+    const notify = (title: string, body: string, target: 'crates' | 'market'): void => {
+      if (!settings.current().desktop.notifications || !Notification.isSupported()) return;
+      const notification = new Notification({ title, body, icon: appIconPath() });
+      notification.on('click', () => { showWindow(); announce(`open:${target}`); });
+      notification.show();
+    };
+    const shop = new Workshop({
+      library, host: market, catalogue, settings: () => settings.current(), invoke: invokeRuntime,
+      onChange: () => announce(WORKSHOP_SURFACE),
+      notify,
+      saveAs: async (suggested) => {
+        const options = { defaultPath: join(app.getPath('documents'), suggested), filters: [{ name: 'CSV', extensions: ['csv'] }] };
+        const chosen = await (appWindow && !appWindow.isDestroyed() ? dialog.showSaveDialog(appWindow, options) : dialog.showSaveDialog(options));
+        return chosen.canceled || !chosen.filePath ? null : chosen.filePath;
+      },
+      log: (message, detail) => console.warn(message, detail ?? '')
+    });
+    workshop = shop;
+    const tray = new TrayIcon(appIconPath(), {
+      show: showWindow,
+      runRules: () => {
+        void invokeRuntime({ type: 'accounts.list' })
+          .then((accounts) => shop.answer({ type: 'rules.run', accountIds: (accounts as Array<{ id: string }>).map((row) => row.id) }))
+          .then((outcome) => { const { quantity, error } = outcome as { quantity: number; error: string | null }; notify('Storage rules', error ?? (quantity === 0 ? 'Nothing to put away.' : `Putting away ${quantity} items.`), 'crates'); })
+          .catch((error: unknown) => notify('Storage rules', error instanceof Error ? error.message : String(error), 'crates'));
+      },
+      refresh: () => { void market.quotes.refresh().catch(() => undefined); },
+      quit: () => app.quit()
+    });
+    const applyDesktop = (): void => {
+      const { tray: shown, background } = settings.current().desktop;
+      if (shown || background) tray.show(); else tray.hide();
+    };
+    const appInfo = (): AppInfo => ({
+      version: DESKTOP_VERSION, packaged: app.isPackaged, demo: DEMO, electron: process.versions.electron, chromium: process.versions.chrome,
+      platform: `${process.platform} ${process.arch}`, profile: userData, vault: protection
+    });
     // A connected host's pages, over the content area (plan D12). The list is read when the window
     // asks for it and kept until the connection changes, so moving a page's frame reads nothing.
     const hostPage = new HostPageView({
@@ -359,36 +340,8 @@ if (!acquiredLock) {
     };
 
     const answer = async (command: EngineCommand): Promise<unknown> => {
-      if (command.type === 'release.status') return releaseStatus();
-      if (command.type === 'release.check') {
-        await updater.check();
-        return releaseStatus();
-      }
-      if (command.type === 'release.install') {
-        updater.install();
-        return releaseStatus();
-      }
-      if (command.type === 'release.notes') {
-        // What changed, on the website: the version waiting to install if there is one, else this one.
-        // The URL is built here from a constant and the updater's own version; the window sends nothing.
-        const update = updater.state();
-        const version = update.phase === 'ready' || update.phase === 'downloading' ? update.version : DESKTOP_VERSION;
-        await shell.openExternal(changelogEntryUrl(version));
-        return releaseStatus();
-      }
-      // The stop switch, before anything is forwarded: a refused command reaches neither the
-      // runtime nor a venue, and its reason is the error every page already knows how to show.
-      const refusal = decide(policy.current(), DESKTOP_VERSION, command.type);
-      if (refusal.refused) throw new Error(refusal.message);
-      // What a CSlytics sign-in unlocks (pricing behind sign-in plan §7.2): a command that carries a
-      // price waits for the stored sign-in to have been read, and without its feature it is refused
-      // here, before anything is forwarded or fetched. The window never sends one it lacks; this is
-      // the gate, and it covers a remote engine host as well as the local one.
-      if (requiredFeature(command) !== null) {
-        await cslyticsReady;
-        const locked = accessRefusal(command, cslytics.status());
-        if (locked) throw new Error(locked);
-      }
+      if (command.type === 'app.info') return appInfo();
+      if (WORKSHOP_TYPES.has(command.type)) return shop.answer(command as WorkshopCommand);
       // Which engine this desktop drives (remote engine host plan): answered here, never forwarded.
       if (command.type === 'engine.status') return engine.status();
       if (command.type === 'engine.connect') {
@@ -435,12 +388,21 @@ if (!acquiredLock) {
         return stored;
       }
       if (command.type === 'settings.launch') return settings.writeLaunch(command.accountId, command.launch);
-      if (command.type === 'settings.prompts') return settings.writePrompts(command.prompts);
-      // The CSlytics account: main's, never the runtime's.
-      const cslyticsAnswer = answerCslytics(cslytics, cslyticsReady, command);
-      if (cslyticsAnswer) return cslyticsAnswer;
       if (command.type === 'settings.currency') return settings.writeCurrency(command.currency);
       if (command.type === 'settings.time') return settings.writeTime(command.time);
+      if (command.type === 'settings.prices') {
+        const stored = settings.writePrices(command.prices);
+        shop.pricesChanged();
+        notifyMarketChanged();
+        return stored;
+      }
+      if (command.type === 'settings.desktop') {
+        const before = settings.current().desktop;
+        if (command.desktop.autostart !== before.autostart && !DEMO) writeAutostart(command.desktop.autostart);
+        const stored = settings.writeDesktop(command.desktop);
+        applyDesktop();
+        return stored;
+      }
       if (command.type === 'settings.appliedValue') return settings.writeAppliedValue(command.appliedValue);
       // The bell's watermarks: main's file, never the runtime's.
       if (command.type === 'notifications.state') return notificationsState.current();
@@ -483,6 +445,7 @@ if (!acquiredLock) {
         // Its preferences are data about it on this computer too, and so is what it was worth over
         // time (valuation history plan D5). Reset keeps them.
         if (outcome.ok && mode === 'remove') {
+          try { library.forgetAccount(command.accountId); } catch (error) { console.warn('Could not forget the removed account\'s storage rules', error); }
           try { settings.forgetAccount(command.accountId); } catch (error) { console.warn('Could not forget the removed account\'s settings', error); }
           try { notificationsState.forgetAccount(command.accountId); } catch (error) { console.warn('Could not forget the removed account\'s notifications watermark', error); }
           try { market.store.forgetValuation(command.accountId); } catch (error) { console.warn('Could not forget the removed account\'s valuation history', error); }
@@ -657,18 +620,20 @@ if (!acquiredLock) {
     });
 
     // No File/Edit/View menu in any build, and so none of its hidden shortcuts. Text fields keep
-    // cut, copy and paste, which Chromium handles itself on Windows. A development run gets back
+    // cut, copy and paste, which Chromium handles itself. A development run gets back
     // the two that matter while building, below the window.
     Menu.setApplicationMenu(null);
 
     const colours = chrome();
     const window = new BrowserWindow({
-      width: 1240,
-      height: 820,
+      show: !HIDDEN,
+      title: PRODUCT_NAME,
+      width: 1360,
+      height: 880,
       minWidth: 980,
       minHeight: 680,
       icon: appIconPath(),
-      // No native title bar. The window is dragged by the renderer's `.titlebar` strip, and Windows
+      // No native title bar. The window is dragged by the renderer's `.titlebar` strip, and Electron
       // draws minimise, maximise and close over its right-hand end in the theme's `--cs-titlebar-bg`
       // and `--cs-titlebar-text`, at `--cs-titlebar` high (`renderer/tokens.css`). `backgroundColor`
       // is its `--cs-bg`, so the window never flashes white before the page paints. A theme change
@@ -686,6 +651,14 @@ if (!acquiredLock) {
       }
     });
     appWindow = window;
+    applyDesktop();
+    // Closing keeps the app in the tray when the person asked for that; quitting from the tray, the
+    // launcher or the session is a quit either way.
+    window.on('close', (event) => {
+      if (quitting || !settings.current().desktop.background) return;
+      event.preventDefault();
+      window.hide();
+    });
     if (process.env.ELECTRON_RENDERER_URL) void window.loadURL(process.env.ELECTRON_RENDERER_URL);
     else void window.loadFile(join(__dirname, '../renderer/index.html'));
 
@@ -744,6 +717,7 @@ if (!acquiredLock) {
   app.on('second-instance', () => {
     const window = BrowserWindow.getAllWindows()[0];
     if (window?.isMinimized()) window.restore();
+    window?.show();
     window?.focus();
   });
 
@@ -754,12 +728,14 @@ if (!acquiredLock) {
     // cleanly. Nothing waits on it; a read still in flight is dropped, and the store never evicts.
     const market = marketHost;
     marketHost = null;
-    pricesRefresher?.stop();
-    pricesRefresher = null;
     // The recorder writes into the store, so it stops before the store closes.
     valuationRecorder?.stop();
     valuationRecorder = null;
+    workshop?.stop();
+    workshop = null;
     if (market) void market.stop().catch(() => undefined);
+    try { libraryFile?.close(); } catch { /* already closed */ }
+    libraryFile = null;
     if (shuttingDownRuntime) return;
     const side = engineSide;
     if (!side) return;
@@ -825,6 +801,8 @@ function hostPageMaySend(type: string): boolean {
  */
 function relayChanged(notice: ChangeNotification): void {
   holdingCounts.forget(notice.accountId);
+  if (notice.surfaces.some((surface) => surface === 'gc-inventory' || surface === 'gc-storage-units')) workshop?.inventoryChanged(notice.accountId);
+  if (notice.surfaces.some((surface) => surface === 'gc-storage-units')) workshop?.unitsChanged(notice.accountId);
   for (const open of BrowserWindow.getAllWindows()) {
     if (!open.isDestroyed()) open.webContents.send(CHANGE_CHANNEL, notice);
   }
@@ -923,53 +901,24 @@ async function tileNameOrder(
   throw new Error('The inventory kept changing while it was being put in name order. Try again in a moment.');
 }
 
-/**
- * Tells the window that this build's update or stop-switch state moved, the way a catalogue sync
- * is announced: a surface to re-read, never the state itself.
- */
-function notifyReleaseChanged(): void {
+/** Tells the window a surface of main's own moved: something to re-read, never the thing itself. */
+function announce(surface: string): void {
   for (const open of BrowserWindow.getAllWindows()) {
     if (open.isDestroyed()) continue;
-    open.webContents.send(CHANGE_CHANNEL, {
-      kind: 'changed',
-      accountId: 'release',
-      surfaces: ['release'],
-      at: new Date().toISOString()
-    });
-  }
-}
-
-/** The CSlytics account's status moved: the window re-reads `cslytics.status`, and a changed grant is asked for prices at once. */
-function notifyCslyticsChanged(): void {
-  pricesRefresher?.grantChanged();
-  marketHost?.curves.grantChanged();
-  for (const open of BrowserWindow.getAllWindows()) {
-    if (open.isDestroyed()) continue;
-    open.webContents.send(CHANGE_CHANNEL, {
-      kind: 'changed',
-      accountId: 'cslytics',
-      surfaces: ['cslytics-account'],
-      at: new Date().toISOString()
-    });
+    open.webContents.send(CHANGE_CHANNEL, { kind: 'changed', accountId: surface, surfaces: [surface], at: new Date().toISOString() });
   }
 }
 
 function notifyCatalogueChanged(): void {
-  for (const open of BrowserWindow.getAllWindows()) {
-    if (open.isDestroyed()) continue;
-    open.webContents.send(CHANGE_CHANNEL, {
-      kind: 'changed',
-      accountId: 'catalogue',
-      surfaces: ['catalogue'],
-      at: new Date().toISOString()
-    });
-  }
+  workshop?.catalogueChanged();
+  announce('catalogue');
 }
 
 /** The price cache, held at module level so quitting can close it (set once the app is ready). */
 let marketHost: MarketDataHost | null = null;
-/** The hourly ask for CSlytics's snapshot, beside it: stopped on quit, woken by a changed grant. */
-let pricesRefresher: PricesRefresher | null = null;
+/** Crates, rules, trade-ups, profit and the market, once the app is ready; and the file they are kept in. */
+let workshop: Workshop | null = null;
+let libraryFile: Library | null = null;
 /** The hourly valuation record, beside them: stopped on quit, before the store it writes closes. */
 let valuationRecorder: ValuationRecorder | null = null;
 let marketNotice: ReturnType<typeof setTimeout> | null = null;

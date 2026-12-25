@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { RawEconItem } from '@cslytics/ports';
+import type { RawEconItem } from '@cratekeep/ports';
 import type { CommodityStackRow, EngineDatabase, ItemAccessoryRow, ItemLineageRow, ItemRow } from './database.js';
 import { groupKey, isIndividualItem, kitToken, stableItemKey, tradeProtectedUntil } from '../kernel/identity.js';
 import { accessorySlots, encodeAttributes, type AccessorySlot } from '../kernel/attributes.js';

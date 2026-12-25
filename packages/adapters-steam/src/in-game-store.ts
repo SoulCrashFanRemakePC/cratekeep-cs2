@@ -6,7 +6,7 @@ import type {
   StoreApprovalOutcome,
   StorePriceSheetRead,
   StorePurchaseInitRequest
-} from '@cslytics/ports';
+} from '@cratekeep/ports';
 import type { SteamClient, SteamClientSessionPool } from './client-session.js';
 import type { SteamGcAdapter } from './gc.js';
 import { decodePriceSheet, StoreSheetError } from './in-game-store-sheet.js';

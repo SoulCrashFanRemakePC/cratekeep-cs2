@@ -26,10 +26,10 @@ export const INSPECTOR_KEY_STEP = 16;
 export const MAIN_MIN_WIDTH: Readonly<Record<InspectorLayout, number>> = { grouped: 480, tiles: 300, listings: 300, trades: 420 };
 
 const WIDTH_KEY: Readonly<Record<InspectorLayout, string>> = {
-  grouped: 'cslytics.inventory.inspector-width.grouped',
-  tiles: 'cslytics.inventory.inspector-width.tiles',
-  listings: 'cslytics.listings.inspector-width',
-  trades: 'cslytics.trades.inspector-width'
+  grouped: 'cratekeep.inventory.inspector-width.grouped',
+  tiles: 'cratekeep.inventory.inspector-width.tiles',
+  listings: 'cratekeep.listings.inspector-width',
+  trades: 'cratekeep.trades.inspector-width'
 };
 
 export function inspectorWidthKey(view: InspectorLayout): string {

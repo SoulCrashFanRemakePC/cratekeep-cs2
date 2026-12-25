@@ -1,5 +1,5 @@
 import React from 'react';
-import type { MarketplaceStatus } from '@cslytics/engine';
+import type { MarketplaceStatus } from '@cratekeep/engine';
 import { engine } from '../../lib/engine.js';
 import { Button, Field, Notice, Panel, PanelHeader, StatusBadge } from '../../components/ui.jsx';
 import type { IconName } from '../../components/Icon.js';
@@ -137,7 +137,7 @@ export function MarketplacePanel({
               <Button size="sm" icon="unlink" disabled={busy} data-testid="marketplace-disconnect" title="Stops using the key. It stays saved."
                 onClick={() => void act(() => engine.disconnectMarketplace(accountId, 'disconnect'))}>Disconnect</Button>
             ) : null}
-            <Button size="sm" variant="danger" icon="trash" disabled={busy} data-testid="marketplace-forget" title="Deletes the saved key from Windows. It is not revoked at CSFloat."
+            <Button size="sm" variant="danger" icon="trash" disabled={busy} data-testid="marketplace-forget" title="Deletes the saved key from this computer. It is not revoked at CSFloat."
               onClick={() => void act(() => engine.disconnectMarketplace(accountId, 'forget'))}>Forget key</Button>
           </div>
         ) : null}
@@ -173,7 +173,7 @@ export function MarketplacePanel({
 }
 
 /** What happened, in words that name the next action rather than a status code. */
-function explain(result: import('@cslytics/engine').ConnectResult): { tone: 'success' | 'error' | 'warn'; text: string } {
+function explain(result: import('@cratekeep/engine').ConnectResult): { tone: 'success' | 'error' | 'warn'; text: string } {
   if (result.kind === 'connected') return { tone: 'success', text: `Connected to CSFloat account ${result.remoteSteamId}.` };
   if (result.kind === 'identity-mismatch') {
     return { tone: 'error', text: `That key belongs to CSFloat account ${result.remoteSteamId}, not ${result.expectedSteamId}. Nothing was saved or replaced.` };

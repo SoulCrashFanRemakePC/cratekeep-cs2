@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MARKETPLACE_FEES, listPriceOf, quoteFromBuyer, quoteFromReceive, steamFeeMinimumCents, type FeeTerms, type PriceQuote } from '@cslytics/ports';
+import { MARKETPLACE_FEES, listPriceOf, quoteFromBuyer, quoteFromReceive, steamFeeMinimumCents, type FeeTerms, type PriceQuote } from '@cratekeep/ports';
 import { Button, Caption, IconButton, Select, Thumbnail } from './ui.js';
 import { Icon, type IconName } from './Icon.js';
 import { Tip } from './Tip.js';
@@ -10,16 +10,13 @@ import { CompactAccessories } from './AccessoryStrip.js';
 import { useOutbox } from '../features/work/WorkIndicator.js';
 import { priceAtFloat } from '../features/items/curve-math.js';
 import { formatFloat, wearTier } from '../lib/format.js';
-import { convert, type BookLevel, type StoredCurve } from '@cslytics/market-data';
+import { convert, type BookLevel, type StoredCurve } from '@cratekeep/market-data';
 import { parseMoney, plural } from '../lib/labels.js';
 import { useNowUntil } from '../lib/clock.js';
 import { feeTermsNow } from '../lib/wallet-minimums.js';
 import { useCurrency } from '../lib/currency.js';
 import { engine } from '../lib/engine.js';
 import { bookKey, useOrderBooks } from '../lib/order-books.js';
-import { useCslytics } from '../lib/cslytics.js';
-import { SignInLock } from './SignInLock.js';
-import { FEATURE_STEAM_MARKET, curveFeature, hasFeature, lockReason } from '../../shared/command-access.js';
 import { conversionNote, currencyCodeOf, formatAmount, formatConverted, formatTick, type CurrencyRef } from '../lib/money.js';
 import { extensions, type ListingStrategyPreview, type ListingStrategySend, type ListingStrategyView } from '../lib/extensions.js';
 import {
@@ -282,13 +279,7 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
   // is open and once a minute while it is folded; by account as well as name, because a wallet
   // the anonymous book is not priced for gets the account's own read (plan D17).
   const keys = useMemo(() => shown.flatMap((row) => (typeof row.entry.marketHashName === 'string' && row.entry.marketHashName !== '' ? [{ accountId: row.entry.accountId, name: row.entry.marketHashName }] : [])), [shown]);
-  // The book and the curves are behind the CSlytics sign-in (pricing behind sign-in plan §7.6):
-  // while it is locked, or not yet known, no book is read and no curve asked for. A typed price,
-  // the venue choice and List are never locked.
-  const cslytics = useCslytics();
-  const marketLocked = cslytics === null || lockReason(cslytics, FEATURE_STEAM_MARKET) !== null;
-  const curveHeld = (venue: Venue): boolean => cslytics !== null && hasFeature(cslytics, curveFeature(venue));
-  const books = useOrderBooks(marketLocked ? [] : keys, open);
+  const books = useOrderBooks(keys, open);
   // The float curves asked for, by venue and name. Only an answer is kept: a read that failed is asked again next press.
   const curves = useRef(new Map<string, StoredCurve | null>());
   const [curving, setCurving] = useState(false);
@@ -404,9 +395,8 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
   }
 
   /**
-   * The float price for each row: its marketplace's curve at its float, from CSlytics behind the
-   * sign-in, through main (`item.curve`, which records an absence rather than asking again). A row
-   * whose venue's curves the grant does not hold is left alone, and nothing is asked for it. The curve is in USD;
+   * The float price for each row: CSFloat's curve at its float, fitted by main from
+   * CSFloat's own listings (`item.curve`, which records an absence rather than asking again). The curve is in USD;
    * a row in another currency takes the figure through the newest rate, or is left alone when
    * there is none. This is the one converted figure that is ever sent (AGENTS.md rule 9): the fair
    * price is an estimate, and an estimate converted is still one.
@@ -415,7 +405,7 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
     const wanted = new Map<string, { venue: Venue; name: string }>();
     for (const row of shown) {
       const name = row.entry.marketHashName;
-      if (name && curveHeld(row.venue)) wanted.set(`${row.venue}:${name}`, { venue: row.venue, name });
+      if (name) wanted.set(`${row.venue}:${name}`, { venue: row.venue, name });
     }
     await Promise.all([...wanted].map(async ([key, { venue, name }]) => {
       if (curves.current.has(key)) return;
@@ -429,7 +419,6 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
     for (const row of shown) {
       const name = row.entry.marketHashName ?? null;
       const doc = name === null ? null : curves.current.get(`${row.venue}:${name}`)?.doc ?? null;
-      if (!curveHeld(row.venue)) { outcomes.set(row.key, { skip: 'without a CSlytics sign-in' }); continue; }
       if (row.entry.paintWear === null) { outcomes.set(row.key, { skip: 'without a float' }); continue; }
       if (!doc) { outcomes.set(row.key, { skip: `without a ${VENUE[row.venue].short} float curve` }); continue; }
       const price = priceAtFloat(doc.fairPrice?.vertices, row.entry.paintWear);
@@ -664,23 +653,13 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
                       icon={entry.icon}
                       title={entry.title}
                       loading={entry.id === 'float' && curving}
-                      disabled={curving || (entry.id === 'float' ? !(curveHeld('steam') || curveHeld('csfloat')) : marketLocked)}
+                      disabled={curving}
                       onClick={() => { void pressStrategy(entry.id); }}
                     >
                       {entry.label}
                     </Button>
                   ))}
                 </div>
-                {marketLocked && cslytics ? (
-                  <SignInLock
-                    status={cslytics}
-                    feature={FEATURE_STEAM_MARKET}
-                    shape="inline"
-                    title="Price from the market"
-                    tip="Sell now, Top bid and Undercut price from the Steam order book, and Float price from the float curve. A price you type works without signing in."
-                    testId="workspace-pricing-lock"
-                  />
-                ) : null}
                 {bulk.applied && strategy ? (
                   <Caption icon={strategy.icon}>
                     {strategy.label}: {bulk.applied.priced} of {bulk.applied.total} priced
@@ -773,7 +752,7 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
                         <CompactAccessories accessories={entry.accessories} />
                         {multiAccount ? <span className="listing-row-account">{accountName(entry.accountId)}</span> : null}
                       </span>
-                      {entry.marketHashName && !marketLocked ? (
+                      {entry.marketHashName ? (
                         <OrderBookLine
                           quote={quote}
                           currency={currency}

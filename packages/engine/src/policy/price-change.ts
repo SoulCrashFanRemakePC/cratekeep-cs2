@@ -1,4 +1,4 @@
-import { MARKET_ACTION_TIMEOUT_MS } from '@cslytics/ports';
+import { MARKET_ACTION_TIMEOUT_MS } from '@cratekeep/ports';
 
 /**
  * How long a lower listing price may wait for its confirmation before the engine withdraws it.

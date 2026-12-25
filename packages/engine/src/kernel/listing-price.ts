@@ -1,4 +1,4 @@
-import { LISTING_PRICE_COOLDOWN_MS, listingPriceChangeAnswer, type MutationOutcome } from '@cslytics/ports';
+import { LISTING_PRICE_COOLDOWN_MS, listingPriceChangeAnswer, type MutationOutcome } from '@cratekeep/ports';
 
 /**
  * The words of a Steam listing's price change in place, in one file: the action kinds it is sent

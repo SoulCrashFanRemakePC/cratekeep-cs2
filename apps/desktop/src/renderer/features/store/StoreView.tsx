@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { StorePurchasePage, StorePurchaseView } from '@cslytics/engine';
+import type { StorePurchasePage, StorePurchaseView } from '@cratekeep/engine';
 import { engine, type EnrichedStoreSheet } from '../../lib/engine.js';
 import { formatAmount } from '../../lib/money.js';
 import { Panel, PanelHeader } from '../../components/ui.js';

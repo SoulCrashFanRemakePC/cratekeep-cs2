@@ -1,4 +1,4 @@
-import type { CategoryShare } from '@cslytics/market-data';
+import type { CategoryShare } from '@cratekeep/market-data';
 
 /**
  * The arithmetic under the category pie, kept apart from the component so it can be tested

@@ -1,5 +1,5 @@
 import SteamUser from 'steam-user';
-import type { AccountId } from '@cslytics/ports';
+import type { AccountId } from '@cratekeep/ports';
 import type { CredentialVault } from './vault.js';
 import { refreshTokenKey } from './vault.js';
 
@@ -270,7 +270,7 @@ export class SteamClientSessionPool {
       record.user.once('steamGuard', guard);
       if (initiate) {
         try {
-          record.user.logOn({ refreshToken: record.token, machineName: 'CSlytics' });
+          record.user.logOn({ refreshToken: record.token, machineName: 'Cratekeep' });
         } catch (error) {
           failure(error);
         }

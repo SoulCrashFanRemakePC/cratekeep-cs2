@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { createRequire } from 'node:module';
-import type { StorePriceEntry, StorePriceSheet } from '@cslytics/ports';
+import type { StorePriceEntry, StorePriceSheet } from '@cratekeep/ports';
 
 /**
  * The CS2 in-game store price sheet, from bytes to a strict shape.

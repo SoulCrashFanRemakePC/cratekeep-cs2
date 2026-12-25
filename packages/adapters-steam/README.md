@@ -1,9 +1,9 @@
-# `@cslytics/adapters-steam`
+# `@cratekeep/adapters-steam`
 
 Real Steam. Interactive QR and Guard login, the CS2 Game Coordinator session, Community Market
 HTTP, and the credential-vault interface.
 
-Imports `@cslytics/ports` and Steam client libraries. Never the engine, never an Oracle.
+Imports `@cratekeep/ports` and Steam client libraries. Never the engine, never an Oracle.
 
 | File | Surface |
 |---|---|

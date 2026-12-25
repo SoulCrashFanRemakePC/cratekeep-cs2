@@ -1,5 +1,5 @@
-import { EngineDatabase } from '@cslytics/engine';
-import type { ClockPort } from '@cslytics/ports';
+import { EngineDatabase } from '@cratekeep/engine';
+import type { ClockPort } from '@cratekeep/ports';
 
 /** The wall clock, for a runtime that is not a test. */
 export class RuntimeClock implements ClockPort {

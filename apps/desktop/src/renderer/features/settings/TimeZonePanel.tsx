@@ -37,7 +37,7 @@ export function TimeZonePanel(): React.JSX.Element {
         <div className="currency-setting">
           <label className="currency-setting-label" htmlFor="time-zone">Show dates and times in</label>
           <Select label="Time zone" value={settings.zone ?? SYSTEM} disabled={saving} onChange={(value) => void choose(value)}>
-            <option value={SYSTEM}>Match Windows · {system} ({utcOffsetLabel(system)})</option>
+            <option value={SYSTEM}>Match this computer · {system} ({utcOffsetLabel(system)})</option>
             {zones.map((zone) => <option key={zone} value={zone}>{zone} ({utcOffsetLabel(zone)})</option>)}
           </Select>
         </div>

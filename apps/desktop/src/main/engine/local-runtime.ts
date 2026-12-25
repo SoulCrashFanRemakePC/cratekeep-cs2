@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { utilityProcess, type UtilityProcess } from 'electron';
-import type { CredentialVault } from '@cslytics/ports';
-import { reapRuntimeLock, reapRuntimeLockWhenGone } from '@cslytics/runtime/lock';
+import type { CredentialVault } from '@cratekeep/ports';
+import { reapRuntimeLock, reapRuntimeLockWhenGone } from '@cratekeep/runtime/lock';
 import type { ChangeNotification } from '../../shared/api.js';
 import { purgeArgument, type PurgeOutcome, type PurgeRequest } from '../runtime/account-clear.js';
 import type { CheckoutOpenRequest, CheckoutOutcome } from '../checkout/checkout-window.js';
@@ -26,6 +26,8 @@ export type LocalRuntimeOptions = {
   onNotice: (notice: ChangeNotification) => void;
   /** The runtime is listening: the one preference the engine steers by is pushed here. */
   onReady: () => void;
+  /** Runs the engine on a make-believe Steam instead of the real one. */
+  demo?: boolean;
   /** Whether the app is quitting, so an exit then is deliberate rather than a failure. */
   isQuitting: () => boolean;
 };
@@ -63,8 +65,8 @@ export class LocalRuntimeTransport {
       this.ready = false;
       this.failure = null;
       this.fatal = null;
-      const child = utilityProcess.fork(this.options.entry, [join(this.options.userData, 'trading.sqlite'), ...(purge ? [purgeArgument(purge)] : [])], {
-        serviceName: 'CSlytics Engine Runtime',
+      const child = utilityProcess.fork(this.options.entry, [join(this.options.userData, 'trading.sqlite'), ...(this.options.demo ? ['--demo'] : []), ...(purge ? [purgeArgument(purge)] : [])], {
+        serviceName: 'Cratekeep engine',
         // The engine persists through `node:sqlite`, which is unflagged only from Node 24.
         // Electron 37 bundles Node 22, where the module exists but throws without this flag —
         // so tests can pass on a modern local Node while the packaged app fails to open its
@@ -160,7 +162,7 @@ export class LocalRuntimeTransport {
       // A runtime that never exited is abandoned; nothing it was asked will be answered.
       for (const waiter of this.pending.values()) waiter.reject(new Error('Engine Runtime restarted'));
       this.pending.clear();
-      if (this.options.isQuitting()) throw new Error('CSlytics is closing.');
+      if (this.options.isQuitting()) throw new Error('Cratekeep is closing.');
       let outcome: PurgeOutcome | null;
       try {
         outcome = await this.start(request);

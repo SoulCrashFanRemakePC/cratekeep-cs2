@@ -120,10 +120,9 @@ export function HoldingsPanel({
               {only ? `${only.accountName}'s holdings` : 'Total holdings'}
               <Tip label="What total holdings counts" content={
                 <>
-                  Every wallet, spendable and pending, plus every item at the midpoint of Steam&apos;s lowest ask and highest bid.
+                  Every wallet, spendable and pending, plus every item at the price source chosen in Settings.
                   A listed item is counted once, as an item; buy orders are inside the Steam wallet already.
-                  The float value, each skin at its own float, is under Inventory value and is not in this figure.
-                  {base ? ` Shown in ${base}; other currencies are converted at CSlytics's daily rate, and Steam converts at its own.` : ''}
+                  {base ? ` Shown in ${base}; other currencies are converted at the day's rate, and Steam converts at its own.` : ''}
                 </>
               } />
             </div>
@@ -185,7 +184,7 @@ export function HoldingsPanel({
           </div>
 
           <dl className="holdings-evidence">
-            <Evidence icon="activity" label="Prices" testId="portfolio-fill" state={answer?.fill ?? 'idle'} valued={valued} source={answer?.prices ? 'cslytics' : 'steam'}
+            <Evidence icon="activity" label="Prices" testId="portfolio-fill" state={answer?.fill ?? 'idle'} valued={valued} source={answer?.prices ? 'list' : 'steam'}
               value={answer === null ? (loading ? 'reading' : 'none yet') : answer.fill === 'complete' && oldest && !answer.prices ? oldest.label : shortFill(answer)}
               tone={oldest?.tone ?? 'none'}
               tip={answer === null ? 'No prices read yet.' : `${fillLabel(answer)}.${oldest ? ` The oldest price was observed ${oldest.label}.` : ''}`} />
@@ -237,8 +236,8 @@ function Evidence({ icon, label, tip, age, partial, value, tone, testId, state, 
   testId?: string | undefined;
   state?: string | undefined;
   valued?: boolean | undefined;
-  /** Where the prices came from, for the Prices line: CSlytics's snapshot or Steam's book. */
-  source?: 'cslytics' | 'steam' | undefined;
+  /** Where the prices came from, for the Prices line: a marketplace's list or Steam's book. */
+  source?: 'list' | 'steam' | undefined;
 }): React.JSX.Element {
   return (
     <div>

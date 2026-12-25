@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { kindKeySql, wearBandSql } from '@cslytics/ports';
+import { kindKeySql, wearBandSql } from '@cratekeep/ports';
 import type { EngineDatabase } from '../../db/database.js';
 import { inventoryQuery, inventoryTotals, type InventoryFilter } from '../../db/inventory-query.js';
 import { PAGE_READS, assertAccountScope, boundPageSize, bounded, decode, hash, pageRevision, queryPage, readRevision, type PageEnvelope, type Param, type ScopedPageRequest } from './paging.js';

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { MarketplaceStatus } from '@cslytics/engine';
+import type { MarketplaceStatus } from '@cratekeep/engine';
 import type { AccountConnection, AccountHoldings } from '../../lib/types.js';
 import { freshness } from '../../lib/portfolio.js';
 import { describeConnection, worstTone } from '../../lib/connection.js';

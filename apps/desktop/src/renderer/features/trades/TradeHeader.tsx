@@ -13,7 +13,7 @@ type AccountName = { id: string; name: string; avatarRef?: string | null | undef
 
 const EVIDENCE: Readonly<Record<string, string>> = {
   'offer-id': 'CSFloat\'s own record names this Steam offer',
-  'own-delivery': 'CSlytics sent this offer to deliver the CSFloat sale',
+  'own-delivery': 'Cratekeep sent this offer to deliver the CSFloat sale',
   asset: 'The item CSFloat sold moved in this trade, with the party CSFloat names on the other side'
 };
 

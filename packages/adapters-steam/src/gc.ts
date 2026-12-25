@@ -11,7 +11,7 @@ import type {
   SteamGcPort,
   StorageUnit,
   TerminalRead
-} from '@cslytics/ports';
+} from '@cratekeep/ports';
 import type { CredentialVault } from './vault.js';
 import { SteamClientSessionPool, type SteamClient } from './client-session.js';
 import { decodeEconAttribute } from './econ-attributes.js';
