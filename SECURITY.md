@@ -8,8 +8,8 @@ which version, what an attacker needs (a place on the network, a file on the mac
 
 What the app relies on:
 
-- Sign-ins are encrypted by KWallet or GNOME Keyring through Electron's `safeStorage`. With neither
-  running they are encrypted with AES-256-GCM under a random key in the profile, readable by the user
+- Sign-ins are encrypted by KWallet, GNOME Keyring or Windows (DPAPI) through Electron's `safeStorage`. On a
+  Linux with neither keyring running they are encrypted with AES-256-GCM under a random key in the profile, readable by the user
   alone, and Settings says so.
 - The window has no network access: its content policy allows only its own files, and every request is made
   by the main process to a fixed list of hosts.

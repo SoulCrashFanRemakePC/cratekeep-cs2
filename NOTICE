@@ -8,7 +8,7 @@ It is not CSlytics, is not made or endorsed by its author, and carries its own n
 as CSlytics's licence asks. Both are free software under the GNU Affero General Public License,
 version 3 only: see LICENSE.
 
-What was changed, in short: it runs on Linux; the CSlytics sign-in, price service and updater are
+What was changed, in short: it runs on Linux as well as Windows; the CSlytics sign-in, price service and updater are
 gone, and item names and prices come from open sources; storage rules, the trade-up planner, profit,
 the market page and price alerts are new; so are the design, the demo and the packages.
 

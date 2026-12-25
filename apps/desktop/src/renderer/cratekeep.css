@@ -70,6 +70,13 @@
 .panel-icon { width: auto; height: auto; margin-top: 2px; border: 0; background: none; color: var(--cs-text-faint); }
 .nav-item[data-selected='true'] { border-color: transparent; }
 .nav-item[data-selected='true']::before { border-radius: 0; width: 2px; }
+/* A laptop 768 pixels high: the whole sidebar, Settings included, without scrolling it. */
+@media (max-height: 790px) {
+  .nav-item { padding-block: 4px; }
+  .nav-label { margin-top: 8px; }
+  .sidebar { padding-top: 12px; padding-bottom: 8px; }
+  .sidebar-head { padding-bottom: 8px; }
+}
 
 /* ---------- shared by the pages ---------- */
 

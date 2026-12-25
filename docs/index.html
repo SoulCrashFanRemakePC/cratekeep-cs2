@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cratekeep: Counter-Strike storage, prices and trade-ups on Linux</title>
-<meta name="description" content="A free, open source Linux app for Counter-Strike 2 inventories. Sort storage units by rule, compare six marketplaces, plan trade-ups and see what your trading has made.">
+<title>Cratekeep: Counter-Strike storage, prices and trade-ups</title>
+<meta name="description" content="A free, open source app for Counter-Strike 2 inventories, on Linux and Windows. Sort storage units by rule, compare six marketplaces, plan trade-ups and see what your trading has made.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1A1D1A">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#E8EAE3">
@@ -13,7 +13,7 @@
 <link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Cratekeep">
-<meta property="og:description" content="Your Counter-Strike storage, sorted. A free, open source app for Linux.">
+<meta property="og:description" content="Your Counter-Strike storage, sorted. A free, open source app for Linux and Windows.">
 <meta property="og:url" content="https://soulcrashfanremakepc.github.io/cratekeep-cs2/">
 <meta property="og:image" content="https://soulcrashfanremakepc.github.io/cratekeep-cs2/assets/card.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -105,7 +105,8 @@ code { font: 14.5px/1.5 ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Menlo, 
 .get { list-style: none; margin: 0; padding: 0; }
 .get li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) auto; gap: 12px 56px; align-items: center; padding: 22px 0; border-top: 1px solid var(--line); }
 .get strong { display: block; color: var(--strong); font-weight: 640; }
-.get small { font-size: 16px; color: var(--muted); }
+.get small, .get li > p { font-size: 16px; color: var(--muted); }
+.get b { color: var(--text); font-weight: 600; }
 .command { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--field); }
 .command code { flex: 1; min-width: 0; padding: 11px 14px; overflow-x: auto; white-space: nowrap; color: var(--text); }
 .command button { flex: none; align-self: stretch; min-width: 78px; padding: 0 14px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; }
@@ -154,8 +155,8 @@ footer p + p { margin-top: 10px; }
       <h1>Your <span>Counter-Strike</span> storage, sorted</h1>
       <div class="hero-head">
         <div class="hero-say">
-          <p>Cratekeep is a free, open source Linux app for Counter-Strike 2 inventories. Write a rule, see what it would move, and put hundreds of items away in one go.</p>
-          <div class="go"><a class="button" href="#download">Download for Linux</a><a class="button plain" href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2">See the source code</a></div>
+          <p>Cratekeep is a free, open source app for Counter-Strike 2 inventories, on Linux and Windows. Write a rule, see what it would move, and put hundreds of items away in one go.</p>
+          <div class="go"><a class="button" href="#download">Download</a><a class="button plain" href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2">See the source code</a></div>
         </div>
         <form id="rule" hidden>
           <p class="rule">Put <select id="what" aria-label="What to put away"><option value="cases">every case</option><option value="stickers">every sticker</option><option value="cheap">everything under $2</option><option value="all">everything</option></select> away and keep <select id="keep" aria-label="How many of each to keep out"><option value="0">none</option><option value="1">one of each</option><option value="10">ten of each</option></select> out.</p>
@@ -214,7 +215,7 @@ footer p + p { margin-top: 10px; }
       <h2>Before you sign in</h2>
       <dl class="facts">
         <div><dt>It is new</dt><dd>Cratekeep has been tested on made-up accounts and not yet on real ones. Start with a few cheap items, and <a href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/issues">report what goes wrong</a>. You can look around in the demo without signing in at all.</dd></div>
-        <div><dt>What it keeps</dt><dd>Your sign-ins, encrypted by KWallet or GNOME Keyring, on your own computer. There is no Cratekeep server and no tracking.</dd></div>
+        <div><dt>What it keeps</dt><dd>Your sign-ins, encrypted by KWallet, GNOME Keyring or your Windows account, on your own computer. There is no Cratekeep server and no tracking.</dd></div>
         <div><dt>What it never asks for</dt><dd>A <code>shared_secret</code>, an <code>identity_secret</code> or a <code>.maFile</code>. Sign in with a QR code, or with your password, which is not saved.</dd></div>
         <div><dt>Where Valve stands</dt><dd>Storage units are read over the same connection the game uses. Valve does not publish or support it and endorses no app like this one, so whether to use one on your account is your decision.</dd></div>
       </dl>
@@ -229,11 +230,14 @@ footer p + p { margin-top: 10px; }
         <li><div><strong>Debian, Ubuntu, Mint</strong><small>deb package</small></div>
           <div class="command"><code>sudo apt install ./cratekeep-amd64.deb</code><button type="button">Copy</button></div>
           <a class="button plain" href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-amd64.deb">Download<span class="sr"> the deb package</span></a></li>
-        <li><div><strong>Any other distribution</strong><small>AppImage. Make it runnable, then open it</small></div>
+        <li><div><strong>Any other Linux</strong><small>AppImage. Make it runnable, then open it</small></div>
           <div class="command"><code>chmod +x cratekeep-x86_64.AppImage</code><button type="button">Copy</button></div>
           <a class="button plain" href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-x86_64.AppImage">Download<span class="sr"> the AppImage</span></a></li>
+        <li id="windows"><div><strong>Windows 10 and 11</strong><small>Installer, for you alone. No administrator needed</small></div>
+          <p>Windows will say it protected your PC, because the installer is not signed. Press <b>More info</b>, then <b>Run anyway</b>.</p>
+          <a class="button plain" href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-setup-x64.exe">Download<span class="sr"> the Windows installer</span></a></li>
       </ul>
-      <p class="after">For 64-bit Intel and AMD computers. Download the file, then run the command in the folder it went to.</p>
+      <p class="after">For 64-bit Intel and AMD computers. On Linux, download the file, then run the command in the folder it went to.</p>
       <p class="after">To update, install the newer file over the old one. Your data stays. <a href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases">Every version, with checksums</a>.</p>
     </section>
   </main>
@@ -311,6 +315,9 @@ footer p + p { margin-top: 10px; }
   el('rule').addEventListener('submit', (event) => { event.preventDefault(); if (moving) return; if (stored) reset(); else move(); });
   for (const id of ['what', 'keep']) el(id).addEventListener('change', reset);
   el('keep').value = '1'; el('rule').hidden = false; el('crate').hidden = false; paint();
+
+  // Whoever is on Windows sees their own download first.
+  if (/Windows/.test(navigator.userAgent)) el('windows').parentElement.prepend(el('windows'));
 
   for (const button of document.querySelectorAll('.command button')) {
     const text = button.previousElementSibling.textContent;

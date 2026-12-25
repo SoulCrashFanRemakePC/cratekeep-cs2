@@ -23,14 +23,14 @@ body:
   - type: input
     id: system
     attributes:
-      label: Distribution and desktop
-      placeholder: CachyOS, KDE Plasma on Wayland
+      label: System
+      placeholder: Windows 11, or CachyOS with KDE Plasma on Wayland
     validations:
       required: true
   - type: dropdown
     id: demo
     attributes:
-      label: Does it happen in the demo too? (cratekeep --demo)
+      label: Does it happen in the demo too? (Try the demo, on the first page)
       options: ['Yes', 'No', 'I have not tried']
     validations:
       required: true

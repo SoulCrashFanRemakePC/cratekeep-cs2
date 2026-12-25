@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.png">
-  <img src="docs/assets/banner-dark.png" alt="Cratekeep. Your Counter-Strike storage, sorted. A free, open source app for Linux.">
+  <img src="docs/assets/banner-dark.png" alt="Cratekeep. Your Counter-Strike storage, sorted. A free, open source app for Linux and Windows.">
 </picture>
 
 [**Website**](https://soulcrashfanremakepc.github.io/cratekeep-cs2/) &nbsp; [**Download**](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest) &nbsp; [Install](#install) &nbsp; [Before you sign in](#before-you-sign-in) &nbsp; [Build it yourself](#build-it-yourself)
@@ -9,8 +9,8 @@
 [![Latest release](https://img.shields.io/github/v/release/SoulCrashFanRemakePC/cratekeep-cs2?label=release&color=2C332B)](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest)
 [![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-2C332B)](LICENSE)
 
-Cratekeep is a desktop app for Counter-Strike 2 inventories on Linux. It puts items away in your storage
-units by rule, shows every item's price on six marketplaces side by side, works out trade-ups, and tells
+Cratekeep is a desktop app for Counter-Strike 2 inventories, on Linux and Windows. It puts items away in
+your storage units by rule, shows every item's price on six marketplaces side by side, works out trade-ups, and tells
 you what your trading has actually made. It works with several Steam accounts at once, and everything it
 knows stays on your computer.
 
@@ -40,8 +40,8 @@ anything you bought elsewhere added by hand. By month, by item, and as a CSV fil
 reprice, cancel, buy and transfer between your own accounts in bulk, on Steam and CSFloat. This is the
 engine Cratekeep takes from [CSlytics](https://github.com/Xpar65/cslytics-desktop).
 
-**On the desktop.** Tray icon, notifications, start at login, KWallet or GNOME Keyring for sign-ins, five
-themes, and a search box for everything on Ctrl+K.
+**On the desktop.** Tray icon, notifications, start at login, sign-ins protected by KWallet, GNOME Keyring or
+Windows, five themes, and a search box for everything on Ctrl+K.
 
 <details>
 <summary><b>More pictures</b>: market, trade-ups, profit, inventory</summary>
@@ -74,14 +74,19 @@ themes, and a search box for everything on Ctrl+K.
 | --- | --- | --- |
 | Arch, CachyOS, EndeavourOS, Manjaro | [`cratekeep-x64.pacman`](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-x64.pacman) | `sudo pacman -U cratekeep-x64.pacman` |
 | Debian, Ubuntu, Mint | [`cratekeep-amd64.deb`](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-amd64.deb) | `sudo apt install ./cratekeep-amd64.deb` |
-| Anything else | [`cratekeep-x86_64.AppImage`](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-x86_64.AppImage) | `chmod +x` it and open it |
+| Any other Linux | [`cratekeep-x86_64.AppImage`](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-x86_64.AppImage) | `chmod +x` it and open it |
+| Windows 10 and 11 | [`cratekeep-setup-x64.exe`](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-setup-x64.exe) | Open it. It installs for you alone and needs no administrator |
+
+**Windows warns the first time.** The installer is not signed, because a certificate costs money every year, so
+Windows says it protected your PC. Press *More info*, then *Run anyway*. To check the file first, compare
+`Get-FileHash cratekeep-setup-x64.exe` with `SHA256SUMS.txt`.
 
 For 64-bit Intel and AMD computers. Each release also has a plain `tar.gz` and `SHA256SUMS.txt`. The files are
 built from the tagged source by [this workflow](.github/workflows/release.yml), in the open.
 
 There is no automatic update. To update, install a newer file over the old one; your data stays.
 
-**To look around without signing in**, run `cratekeep --demo`, or press *Try the demo* on the first page.
+**To look around without signing in**, press *Try the demo* on the first page, or run `cratekeep --demo` on Linux.
 The demo has made-up accounts and real prices, in a profile of its own.
 
 ## Before you sign in
@@ -102,11 +107,11 @@ of this kind have been in common use for years, but whether to use one on your a
 
 ## Where your data is
 
-Everything is under `~/.config/Cratekeep`:
+Everything is under `~/.config/Cratekeep` on Linux and `%APPDATA%\Cratekeep` on Windows. Uninstalling leaves it there.
 
 | File | What it holds |
 | --- | --- |
-| `credentials.enc.json` | Sign-ins, encrypted by your keyring. Without a keyring, by `vault.key` beside it, which protects a backup but not a computer someone else controls; Settings says which you have |
+| `credentials.enc.json` | Sign-ins, encrypted by your keyring, or by your Windows account. On a Linux with no keyring, by `vault.key` beside it, which protects a backup but not a computer someone else controls; Settings says which you have |
 | `trading.sqlite` | What Steam and CSFloat said, and everything you asked the app to do |
 | `library.sqlite` | Your rules, saved contracts, purchases, watched items and alerts |
 | `market.sqlite` | Prices. Safe to delete |
@@ -142,7 +147,7 @@ pnpm demo        # build and open the demo
 pnpm dev         # run with reload, against a development profile
 pnpm test        # the tests
 pnpm typecheck
-pnpm package     # AppImage, pacman, deb and tar.gz in apps/desktop/dist
+pnpm package     # the packages for the system you are on, in apps/desktop/dist
 ```
 
 Packaging the pacman file needs `bsdtar` (`libarchive`). `pnpm catalogue` refreshes the item list that ships

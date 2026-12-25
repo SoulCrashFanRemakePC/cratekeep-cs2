@@ -1,5 +1,11 @@
 # Changes
 
+## 1.0.3
+
+- **Cratekeep for Windows 10 and 11.** The same app with an installer that needs no administrator. Sign-ins are protected by your Windows account, and it can start with Windows, in the tray.
+- The whole sidebar fits on a short laptop screen, where Settings used to be below the edge.
+- Every package is now installed and clicked through automatically, on the system it is for, before it is released.
+
 ## 1.0.2
 
 - The first public release, on GitHub, with a [website](https://soulcrashfanremakepc.github.io/cratekeep-cs2/).
