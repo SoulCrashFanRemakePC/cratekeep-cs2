@@ -16,14 +16,15 @@
 
 export type InspectorLayout = 'grouped' | 'tiles' | 'listings' | 'trades';
 
-export const INSPECTOR_DEFAULT_WIDTH = 320;
+/** Wide enough for a float, a price and a place on one line, and for the book's three figures. */
+export const INSPECTOR_DEFAULT_WIDTH = 372;
 export const INSPECTOR_MIN_WIDTH = 280;
 export const INSPECTOR_MAX_WIDTH = 720;
 /** One arrow-key press on the focused divider. */
 export const INSPECTOR_KEY_STEP = 16;
 
 /** The least the list or the grid beside the inspector keeps. */
-export const MAIN_MIN_WIDTH: Readonly<Record<InspectorLayout, number>> = { grouped: 480, tiles: 300, listings: 300, trades: 420 };
+export const MAIN_MIN_WIDTH: Readonly<Record<InspectorLayout, number>> = { grouped: 560, tiles: 300, listings: 300, trades: 420 };
 
 const WIDTH_KEY: Readonly<Record<InspectorLayout, string>> = {
   grouped: 'cratekeep.inventory.inspector-width.grouped',

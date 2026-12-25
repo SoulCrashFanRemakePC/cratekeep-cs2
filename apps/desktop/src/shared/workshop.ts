@@ -73,6 +73,29 @@ export type Crate = {
   top: PlannedItem[];
   rules: Array<{ id: string; name: string; auto: boolean }>;
 };
+/** One row of an opened crate: a kind with its count, or one skin with its float. */
+export type CrateItem = {
+  key: string; name: string; imageUrl: string | null; rarity: { name: string; colour: string } | null; category: string | null;
+  marketHashName: string | null; float: number | null;
+  /** How many can be taken out now, and how many are already on their way. */
+  quantity: number; moving: number;
+  /** What one sells for, in the answer's `base`; null when nobody prices it. */
+  unitCents: number | null;
+};
+export type CrateContentsAnswer = { base: string; items: CrateItem[]; /** Free places in the account's inventory. */ room: number; /** Whether the whole unit has been read. */ complete: boolean };
+export const cratePickSchema = z.object({ key: z.string().min(1).max(200), quantity: z.number().int().min(1).max(1_000) }).strict();
+export type CratePick = z.infer<typeof cratePickSchema>;
+
+/**
+ * What everything held sells for, for the inventory's own lists: a sum for each group under
+ * `accountId:matchKey`, and one price for each market name. In `base`, by the source chosen in Settings.
+ */
+export type HeldPrices = {
+  base: string;
+  groups: Record<string, { cents: number; /** Units with a price, and units in all. */ priced: number; quantity: number; /** How many wears the group holds. */ wears: number }>;
+  names: Record<string, number>;
+};
+
 export type CratesAnswer = { base: string; crates: Crate[]; loose: number };
 
 // ── trade-ups ────────────────────────────────────────────────────────────────────────────────
@@ -206,6 +229,10 @@ export type PriceAlert = AlertDraft & { id: string; createdAt: string; firedAt: 
 const id = z.string().uuid();
 export const workshopCommands = [
   z.object({ type: z.literal('crates.read'), accountIds }).strict(),
+  z.object({ type: z.literal('crates.contents'), accountId, casketId: z.string().min(1).max(64) }).strict(),
+  z.object({ type: z.literal('crates.takeOut'), accountId, casketId: z.string().min(1).max(64), picks: z.array(cratePickSchema).min(1).max(1_000) }).strict(),
+  /** Prices for what is held, under the same filter the list on screen has. */
+  z.object({ type: z.literal('prices.held'), accountIds, filter: z.record(z.string(), z.unknown()).optional() }).strict(),
   z.object({ type: z.literal('rules.list') }).strict(),
   z.object({ type: z.literal('rules.save'), rule: ruleDraftSchema }).strict(),
   z.object({ type: z.literal('rules.delete'), id }).strict(),

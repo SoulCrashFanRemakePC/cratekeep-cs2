@@ -82,6 +82,7 @@ export function ListingTiles({ load, onRows, selection, onPress, subject, onClea
   };
 
   return <PagedGrid<NamedListing>
+    noun="listings"
     load={load}
     onRows={followRows}
     header={header}
@@ -148,7 +149,7 @@ export function ListingTiles({ load, onRows, selection, onPress, subject, onClea
                 ) : (
                   <span className="tile-actions" onClick={stopTilePress} onDoubleClick={stopTilePress}>
                     <TileReprice row={row} name={name} onReprice={onReprice} />
-                    {delistBlocked(row) === null ? <IconButton icon="trash" size="sm" label={`Delist ${name}`} onClick={() => delisting.ask(row)} /> : null}
+                    {delistBlocked(row) === null ? <IconButton icon="trash" size="sm" label={`Take down ${name}`} onClick={() => delisting.ask(row)} /> : null}
                   </span>
                 )}
               </> : <DelistPrompt phase={phase} name={name} onAnswer={(yes) => delisting.answer(row, yes)} />}

@@ -419,7 +419,7 @@ export function ListingsView({ accountIds, accounts = [], setUp, onAddVenue, rep
               kinds={LISTING_CHIP_KINDS}
               holdingsOf={queryScope.split('\0')}
               label="Filter listings"
-              placeholder="Filter: awp fn st, f > 0.15, or a listing number"
+              placeholder="Search by name, wear, float or listing number"
             />
             <VenueFilter
               offer={offer}

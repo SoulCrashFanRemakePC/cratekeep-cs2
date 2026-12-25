@@ -121,7 +121,7 @@ export function TransferDetail({ accounts, destination, onDestination, members, 
     {ready ? (
       <Caption icon="check-circle" tone="positive">
         Ready: {plural(preview!.quantity, 'item')} in {plural(preview!.groups.length, 'offer')}
-        {preview!.retrievals > 0 ? `; ${preview!.retrievals} retrieved from storage first` : ''}. Each offer is confirmed on the sending account’s phone.
+        {preview!.retrievals > 0 ? `; ${preview!.retrievals} taken out of storage first` : ''}. Each offer is confirmed on the sending account’s phone.
       </Caption>
     ) : null}
     {reasons.length > 0 ? (

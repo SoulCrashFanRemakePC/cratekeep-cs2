@@ -106,7 +106,7 @@ const PENDING_ASKS = 20;
  * one, Left and Right move along them, Home and End go to the first chip and back to the box, and
  * Backspace or Delete removes the one in focus. Backspace in an empty box removes the last chip.
  */
-export function FilterBar({ chips, onChange, accounts = NONE, units = NONE, kinds, holdingsOf, browse = false, label = 'Filter inventory', placeholder = 'Filter: awp fn st, f > 0.15, nf < 0.01' }: {
+export function FilterBar({ chips, onChange, accounts = NONE, units = NONE, kinds, holdingsOf, browse = false, label = 'Filter inventory', placeholder = 'Search by name, wear or float: awp fn, f > 0.15' }: {
   chips: readonly FilterChip[];
   onChange: (next: FilterChip[]) => void;
   /** The scope's accounts, so typing one's name narrows to it. */

@@ -6,7 +6,7 @@ import type { NamedItem } from './InventoryTiles.js';
 import type { PricedEntry, StagedEntry, WorkspaceIntent } from '../../components/listing-workspace-store.js';
 
 /** What a crated row says once CSFloat is its marketplace. */
-export const CSFLOAT_FROM_STORAGE_CAPTION = 'Retrieved from storage first, then listed once CSFloat sees it in your inventory, which can take a few minutes. It needs one free inventory slot.';
+export const CSFLOAT_FROM_STORAGE_CAPTION = 'Taken out of storage first, then listed once CSFloat sees it in your inventory, which can take a few minutes. It needs one free place in the inventory.';
 
 /** A selected item as the inspector saw it when *Stage listing* was chosen, with its own verdict. */
 export type StagedItem = { row: NamedItem; verdict: ActionVerdict };
@@ -36,7 +36,7 @@ export function stageItems(staged: readonly StagedItem[]): StagedListItem[] {
       localId: row.localId,
       place: { icon: place.icon ?? 'package', label: place.label },
       ...(row.location === 'CASKET' ? {
-        caption: { icon: 'download' as const, short: 'From storage', text: 'Retrieved from storage first, then listed. It needs one free inventory slot.' },
+        caption: { icon: 'download' as const, short: 'From storage', text: 'Taken out of storage first, then listed. It needs one free place in the inventory.' },
         // CSFloat reads its own copy of the inventory, which caught up about two minutes after a
         // retrieve on 2026-09-23 (fixtures/csfloat/INDEX.md). The engine waits up to ten.
         venueCaption: { csfloat: { icon: 'download' as const, short: 'From storage', text: CSFLOAT_FROM_STORAGE_CAPTION } }
@@ -57,6 +57,7 @@ export function stageItems(staged: readonly StagedItem[]): StagedListItem[] {
  * its local id, a case as much as a skin.
  */
 export const LIST_INTENT: WorkspaceIntent<StagedListItem> = {
+  title: 'List for sale',
   verb: 'List',
   noun: 'item',
   icon: 'tag',

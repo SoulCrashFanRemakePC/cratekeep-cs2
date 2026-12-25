@@ -13,7 +13,7 @@ const CLAIMS: Readonly<Record<StorePrecheck['decide'][number]['claim'], { one: s
   'csfloat-listed': {
     one: 'is listed on CSFloat',
     many: 'are listed on CSFloat',
-    consequence: 'If one sells while it is stored, the sale cannot be delivered until you retrieve it, and CSFloat may penalise the account. Delisting is yours to do on CSFloat.'
+    consequence: 'If one sells while it is stored, the sale cannot be delivered until you take it out, and CSFloat may penalise the account. Taking it down is yours to do on CSFloat.'
   },
   'csfloat-owed': {
     one: 'is sold on CSFloat and owed to the buyer',

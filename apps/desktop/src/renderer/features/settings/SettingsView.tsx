@@ -70,7 +70,7 @@ function rememberedPage(hasAccount: boolean): SettingsPage {
 
 export function SettingsView({
   accounts, loaded, remote, account, connection, connecting, lastError, holding, venue, onVenue, busy,
-  launch, onLaunch, onClear, onSelectAccount, onConnect, onSignIn, onSignOut, sidebarPinned, onSidebarPinned
+  launch, onLaunch, onClear, onSelectAccount, onConnect, onSignIn, onSignOut
 }: {
   accounts: readonly AccountCard[];
   loaded: boolean;
@@ -95,8 +95,6 @@ export function SettingsView({
   onConnect: (accountId: string) => void;
   onSignIn: (account: AccountCard) => void;
   onSignOut: (accountId: string) => void;
-  sidebarPinned: boolean;
-  onSidebarPinned: (next: boolean) => void;
 }): React.JSX.Element {
   const [page, setPage] = useState<SettingsPage>(() => rememberedPage(account !== null));
   const [acting, setActing] = useState(false);
@@ -200,15 +198,6 @@ export function SettingsView({
             <CurrencyPanel />
             <DesktopPanel />
             <TimeZonePanel />
-            <Panel>
-              <div className="panel-body stack">
-                <Switch
-                  checked={sidebarPinned}
-                  onChange={onSidebarPinned}
-                  label="Keep the navigation open"
-                />
-              </div>
-            </Panel>
             <AppliedValuePanel />
             <ListingProtection accountId={accounts[0]?.accountId ?? null} remote={remote} />
             <AboutPanel />

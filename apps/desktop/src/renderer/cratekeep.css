@@ -127,9 +127,22 @@ p.ck-quiet { max-width: 74ch; }
   mask: repeating-linear-gradient(to right, #000 0 calc(2% - var(--ck-gap, 2px)), transparent calc(2% - var(--ck-gap, 2px)) 2%);
 }
 .ck-crate-body { display: flex; flex-direction: column; gap: 14px; padding: 2px 8px 18px 4px; }
-.ck-top { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 2px 14px; }
-.ck-top button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 8px 4px 4px; border: 0; border-radius: var(--cs-radius); background: none; color: var(--cs-text); font-size: 12.5px; text-align: left; }
-.ck-top button:hover { background: var(--cs-hover); color: var(--cs-text-strong); }
+.ck-contents-wait { padding: 14px 0; }
+.ck-contents { display: flex; flex-direction: column; gap: 10px; }
+.ck-contents-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ck-contents-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0 22px; }
+.ck-contents-list li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 5px 4px 5px 6px; border-bottom: 1px solid var(--cs-border-faint); }
+.ck-contents-list li[data-picked] { background: var(--cs-accent-wash); }
+.ck-contents-item { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: var(--cs-text); text-align: left; }
+.ck-contents-item:disabled { opacity: 0.55; }
+.ck-contents-item .grow { display: flex; flex-direction: column; }
+.ck-contents-name { font-size: 13px; font-weight: 550; }
+.ck-contents-count { display: flex; align-items: center; gap: 6px; flex: none; font-size: 13px; color: var(--cs-text-muted); }
+.ck-contents-count .input { width: 62px; height: 28px; text-align: right; }
+/* The bar stays in view while a long crate scrolls under it, so the button is never a hunt. */
+.ck-contents-foot { position: sticky; bottom: -32px; /* the page's own foot */ z-index: 2; display: flex; align-items: center; gap: 10px; padding: 9px 10px; background: var(--cs-surface); font-size: 13px; color: var(--cs-text-muted); }
+.ck-contents-foot[data-active] { background: var(--cs-surface-raised); color: var(--cs-text); }
+.ck-contents-foot strong { font-weight: 600; color: var(--cs-text-strong); }
 .ck-crate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ck-key { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 12.5px; color: var(--cs-text-muted); }
 .ck-key li { display: flex; align-items: center; gap: 7px; }
@@ -188,8 +201,8 @@ p.ck-quiet { max-width: 74ch; }
 .ck-table td[data-lowest] { font-weight: 650; color: var(--cs-text-strong); }
 .ck-table td:not([data-lowest]):not([data-sign]):not(:first-child) { color: var(--cs-text-muted); }
 /* A watched thing keeps its star lit; the rest show theirs faintly until the row is under the pointer. */
-.ck-page [aria-pressed] > .icon { color: var(--cs-text-faint); }
-.ck-page [aria-pressed='true'] > .icon, .panel-header [aria-pressed='true'] > .icon { color: var(--cs-accent); fill: currentColor; }
+.ck-page .btn[aria-pressed] > .icon { color: var(--cs-text-faint); }
+.ck-page .btn[aria-pressed='true'] > .icon, .panel-header .btn[aria-pressed='true'] > .icon { color: var(--cs-accent); fill: currentColor; }
 .ck-table-foot { padding: 14px 4px; }
 .ck-item { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--cs-text); font: inherit; text-align: left; }
 /* The name keeps its room however narrow the window is; the prices scroll past under it. */
@@ -302,3 +315,32 @@ p.ck-quiet { max-width: 74ch; }
 .ck-welcome p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--cs-text); }
 .ck-welcome p.ck-quiet { font-size: 12.5px; color: var(--cs-text-muted); }
 .ck-welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+
+/* ---------- inventory: prices, and nothing cut off ---------- */
+
+.group-worth { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: 92px; line-height: 1.3; font-size: 13.5px; font-weight: 600; color: var(--cs-text-strong); white-space: nowrap; }
+.group-worth-each { font-size: 11.5px; font-weight: 400; color: var(--cs-text-muted); }
+.group-worth-none { font-size: 12px; font-weight: 400; color: var(--cs-text-faint); }
+.group-counts { align-items: center; gap: 10px; }
+/* One run of text, so whatever does not fit ends in an ellipsis and never in the middle of a word. */
+.group-row .group-meta { display: block; text-overflow: ellipsis; }
+.group-row .group-meta > .sep { margin-inline: 6px; }
+.group-row .group-meta > .inline { vertical-align: bottom; }
+.row-price { flex: none; min-width: 74px; text-align: right; font-size: 13px; font-weight: 550; color: var(--cs-text-strong); }
+.tile-sub .tile-worth { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--cs-text-strong); }
+.roster-meta .icon { flex: none; }
+.roster-float { flex: none; color: var(--cs-text); }
+.roster-price { flex: none; font-weight: 550; color: var(--cs-text); }
+.roster-price:empty { display: none; }
+.roster-place { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.roster-detail .listing-book, .inspector .listing-book { flex-wrap: wrap; row-gap: 4px; }
+.inspector-wear .tip-anchor, .inspector-wear > * { flex-wrap: wrap; }
+.action-choice span { white-space: normal; }
+
+/* A narrow list gives its room to the names: the buttons keep their picture and the words go to their tip. */
+.inventory-main { container-type: inline-size; }
+@container (max-width: 640px) {
+  .group-row .btn:not(.btn-icon) { gap: 0; font-size: 0; }
+  .group-row .group-counts .count-chip { display: none; }
+  .group-row { gap: 9px; padding-inline: 10px; }
+}

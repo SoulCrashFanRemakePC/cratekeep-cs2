@@ -7,12 +7,14 @@ everything it knows stays on your computer.
 
 ![Crates: each storage unit drawn as its thousand places](docs/screenshots/crates.png)
 
+![Inventory: what you hold, what it is worth and what you can do with it](docs/screenshots/inventory.png)
+
 ## What it does
 
 - **Crates.** Every storage unit on every account, drawn as its thousand places and coloured by what
   is inside. Write rules such as "cases into Cases 01, then Cases 02" or "stickers under $2 into
   Stickers, keeping one of each out". A rule shows what it would move before it moves anything, and can
-  run by itself when new items arrive.
+  run by itself when new items arrive. Open a crate to search what is in it, pick what you want and take it out.
 - **Market.** About 24,000 items with their price on Steam, Skinport, CSFloat, Market.CSGO, Waxpeer and
   LIS-SKINS, the cheapest marked, with sales and the week's movement. Watch items and set price alerts.
 - **Trade-ups.** Lay out a contract from what you hold or might buy. It gives the odds, the float of each
@@ -20,7 +22,7 @@ everything it knows stays on your computer.
   October 2025. It also searches your skins for contracts that gain on average.
 - **Profit.** Purchases matched to sales, first in, first out, from Steam's market history and CSFloat,
   with anything you bought elsewhere added by hand. By month, by item, and as a CSV file.
-- **Inventory, listings, buy orders, trades, the in-game store.** List, reprice, cancel, buy and transfer
+- **Inventory, listings, buy orders, trades, the in-game store.** Everything you hold with its price, by name or as tiles. List, reprice, cancel, buy and transfer
   in bulk on Steam and CSFloat. This is the engine Cratekeep takes from
   [CSlytics](https://github.com/Xpar65/cslytics-desktop).
 - **On the desktop.** Tray icon, notifications, start at login, KWallet or GNOME Keyring for sign-ins, five
@@ -30,9 +32,9 @@ everything it knows stays on your computer.
 
 | System | File | How |
 | --- | --- | --- |
-| Arch, CachyOS, EndeavourOS, Manjaro | `cratekeep-1.0.0-x64.pacman` | `sudo pacman -U cratekeep-1.0.0-x64.pacman` |
-| Debian, Ubuntu, Mint | `cratekeep-1.0.0-amd64.deb` | `sudo apt install ./cratekeep-1.0.0-amd64.deb` |
-| Anything else | `cratekeep-1.0.0-x86_64.AppImage` | `chmod +x` it and open it |
+| Arch, CachyOS, EndeavourOS, Manjaro | `cratekeep-x64.pacman` | `sudo pacman -U cratekeep-x64.pacman` |
+| Debian, Ubuntu, Mint | `cratekeep-amd64.deb` | `sudo apt install ./cratekeep-amd64.deb` |
+| Anything else | `cratekeep-x86_64.AppImage` | `chmod +x` it and open it |
 
 There is no automatic update. To update, install a newer file over the old one; your data stays.
 

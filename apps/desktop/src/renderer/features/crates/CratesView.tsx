@@ -7,6 +7,7 @@ import { formatRelative, plural } from '../../lib/labels.js';
 import { formatAmount } from '../../lib/money.js';
 import { INVENTORY_SURFACES, contentParts, failureText, useRead, workshop } from '../../lib/workshop.js';
 import { engine } from '../../lib/engine.js';
+import { CrateContents } from './CrateContents.js';
 import { RuleEditor } from './RuleEditor.js';
 import { describeRule } from './rule-words.js';
 
@@ -110,7 +111,7 @@ export function CratesView({ accountIds, accounts, onOpenItem }: {
               const id = `${crate.accountId}:${crate.casketId}`;
               return (
                 <CrateRow key={id} crate={crate} base={crates.value!.base} account={several ? nameOf(crate.accountId) : null} open={open === id}
-                  onToggle={() => setOpen(open === id ? null : id)} onOpenItem={onOpenItem} onError={(text) => setMessage({ tone: 'error', text })} />
+                  onToggle={() => setOpen(open === id ? null : id)} onOpenItem={onOpenItem} onMessage={setMessage} />
               );
             })}
           </ul>
@@ -193,9 +194,10 @@ function Key({ crates }: { crates: readonly Crate[] }): React.JSX.Element | null
   return <ul className="ck-key" aria-label="Colours">{parts.map((part) => <li key={part.label}><span style={{ background: part.hue }} />{part.label} <b className="num">{part.quantity.toLocaleString()}</b></li>)}</ul>;
 }
 
-function CrateRow({ crate, base, account, open, onToggle, onOpenItem, onError }: {
-  crate: Crate; base: string; account: string | null; open: boolean; onToggle: () => void; onOpenItem: (name: string) => void; onError: (text: string) => void;
+function CrateRow({ crate, base, account, open, onToggle, onOpenItem, onMessage }: {
+  crate: Crate; base: string; account: string | null; open: boolean; onToggle: () => void; onOpenItem: (name: string) => void; onMessage: (message: { tone: 'success' | 'error'; text: string }) => void;
 }): React.JSX.Element {
+  const onError = (text: string): void => onMessage({ tone: 'error', text });
   const [name, setName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const rename = async (): Promise<void> => {
@@ -225,19 +227,7 @@ function CrateRow({ crate, base, account, open, onToggle, onOpenItem, onError }:
       </button>
       {open ? (
         <div className="ck-crate-body">
-          {crate.top.length === 0 ? <p className="ck-quiet">{crate.count === 0 ? 'Empty.' : 'Its contents have not been read yet. Refresh the account to read them.'}</p> : (
-            <ul className="ck-top">
-              {crate.top.map((item) => (
-                <li key={item.name}>
-                  <button type="button" onClick={() => onOpenItem(item.name)} title={`Open ${item.name}`}>
-                    <Thumbnail url={item.imageUrl} name={item.name} size={44} />
-                    <span className="grow ellipsis">{item.name}</span>
-                    <span className="num ck-quiet">{item.quantity.toLocaleString()}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <CrateContents crate={crate} onOpenItem={onOpenItem} onMessage={onMessage} />
           <div className="ck-crate-actions">
             {name === null ? (
               <Button size="sm" icon="pencil" onClick={() => setName(crate.label)}>Rename</Button>

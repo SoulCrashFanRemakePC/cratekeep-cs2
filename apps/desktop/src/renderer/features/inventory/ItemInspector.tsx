@@ -4,13 +4,15 @@ import { Badge, Button, Caption, Empty, Field, IconButton, Select, Thumbnail } f
 import { Tip } from '../../components/Tip.js';
 import { Icon, type IconName } from '../../components/Icon.js';
 import { useWorkRefresh } from '../work/WorkIndicator.js';
-import { formatFloat, wearTier } from '../../lib/format.js';
+import { formatFloat } from '../../lib/format.js';
 import { buyerPaysFor, steamFeeMinimumCents } from '@cratekeep/ports';
 import { feeTermsNow, walletMinimumOf } from '../../lib/wallet-minimums.js';
 import { COMMAND_KIND, formatDate, locationLabel, lockLabel, parseMoney, plural } from '../../lib/labels.js';
 import { itemIsBusy } from '../work/work-busy.js';
 import { submitCommand, type CommandKind } from './commands.js';
 import type { StagedItem } from './list-intent.js';
+import type { HeldPrices } from '../../../shared/workshop.js';
+import { formatAmount } from '../../lib/money.js';
 import { InspectorBusy, InspectorHero, InspectorKind, InspectorWear } from '../../components/InspectorParts.js';
 import { InspectorAccessories } from '../../components/AccessoryStrip.js';
 import { OrderBookLine } from '../../components/OrderBookLine.js';
@@ -54,15 +56,14 @@ import { extensions } from '../../lib/extensions.js';
  * The two names never contain one another, so "Store" and "Store 3 items" are separate controls
  * to a screen reader and to a test driving by role and name.
  */
-const GROUP_META: Readonly<Record<ActionGroup, { label: string; icon: IconName; submit: (count: number) => string; tab?: (count: number) => string }>> = {
-  // The verb's tab names what choosing it does: the selection joins the listing workspace, which
-  // is where the sale is priced and sent. `label` is the verb wherever a count is not to hand.
-  LIST: { label: 'Stage listing', icon: 'tag', submit: (count) => `List ${plural(count, 'item')}`, tab: (count) => (count === 1 ? 'Stage listing' : 'Stage listings') },
-  STORE: { label: 'Store', icon: 'archive', submit: (count) => `Store ${plural(count, 'item')}` },
-  TRANSFER: { label: 'Transfer', icon: 'send', submit: (count) => `Transfer ${plural(count, 'item')}` },
-  RETRIEVE: { label: 'Retrieve', icon: 'download', submit: (count) => `Retrieve ${plural(count, 'item')}` },
-  REPRICE: { label: 'Reprice', icon: 'pencil', submit: (count) => `Reprice ${plural(count, 'item')}` },
-  DELIST_TO_STORE: { label: 'Delist to storage', icon: 'undo', submit: (count) => `Delist ${plural(count, 'item')} to storage` }
+const GROUP_META: Readonly<Record<ActionGroup, { label: string; icon: IconName; submit: (count: number) => string; /** As the end of "you can", said of one item. */ said: string }>> = {
+  LIST: { label: 'List for sale', icon: 'tag', submit: (count) => `List ${plural(count, 'item')}`, said: 'list it for sale' },
+  STORE: { label: 'Put in storage', icon: 'archive', submit: (count) => `Store ${plural(count, 'item')}`, said: 'put it in storage' },
+  // Between the person's own accounts, which is the only place this app sends anything.
+  TRANSFER: { label: 'To another account', icon: 'send', submit: (count) => `Transfer ${plural(count, 'item')}`, said: 'send it to another of your accounts' },
+  RETRIEVE: { label: 'Take out', icon: 'upload', submit: (count) => `Take out ${plural(count, 'item')}`, said: 'take it out' },
+  REPRICE: { label: 'Change price', icon: 'pencil', submit: (count) => `Change ${plural(count, 'price')}`, said: 'change its price' },
+  DELIST_TO_STORE: { label: 'Take down and store', icon: 'undo', submit: (count) => `Take down and store ${plural(count, 'item')}`, said: 'take it down and store it' }
 };
 
 /**
@@ -102,8 +103,10 @@ const GROUP_META: Readonly<Record<ActionGroup, { label: string; icon: IconName; 
  * into (`stageListing`), so a new price is read through the venue's fees and sent the same way
  * from either page.
  */
-export function ItemInspector({ accountIds, accounts, units, selection, subject, busyKeys, onMessage, destinations, onDestinations, price, onPrice, onSubmitted, onStage, onReprice, onOpenListing, onDeselect, onUnitRenamed, onOpenItem, onShowUnit }: {
+export function ItemInspector({ accountIds, accounts, units, selection, subject, busyKeys, onMessage, destinations, onDestinations, price, onPrice, onSubmitted, onStage, onReprice, onOpenListing, onDeselect, onUnitRenamed, onOpenItem, onShowUnit, prices }: {
   accountIds: readonly string[];
+  /** What each market name sells for, as the list beside this prints it. */
+  prices: HeldPrices | null;
   accounts: ReadonlyArray<{ id: string; name: string; steamId64?: string | null | undefined; currency?: number | null | undefined }>;
   units: readonly StoragePageRow[];
   selection: InventorySelection;
@@ -283,12 +286,17 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
             </div>
           </div>
           <div className="inspector-where">
-            <Caption icon="lock">This selection is frozen: a later inventory change will not add to it.</Caption>
+            <Caption icon="lock">Items that arrive later are not added to this selection.</Caption>
           </div>
         </>
-      ) : <Empty icon="package" title="No item selected" />}
+      ) : <Empty icon="package" title="Nothing selected" hint="Click an item to see what it sells for and what you can do with it. Tick several to do it to all of them." />}
     </aside>;
   }
+
+  // What the selection sells for together; only said when every item in it has a price, because a part would read as the whole.
+  const cents = rows.map((row) => (row.marketHashName === null ? undefined : prices?.names[row.marketHashName]));
+  const worth = prices === null || rows.length < 2 || cents.some((value) => value === undefined) ? null
+    : formatAmount(cents.reduce<number>((sum, value) => sum + value!, 0), prices.base);
 
   const context = actionContext({ scope: accountIds, window: accounts, csfloatConnected, csfloatRestricted, csfloatEligibility: eligibility });
   const now = new Date();
@@ -338,7 +346,7 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
     try {
       // A CSFloat listing is never sent from here: it is staged in the listing workspace, which
       // prices it per row and shows the refusal against that row (see `detailFor('LIST')`).
-      if (kind === 'CSFLOAT_LIST') throw new Error('List on CSFloat from the listing workspace');
+      if (kind === 'CSFLOAT_LIST') throw new Error('List on CSFloat from the price panel');
       if (kind === 'TRANSFER') {
         // An ask older than its reuse window is renewed first, so admission judges reads as recent
         // as the ones the panel showed as ready.
@@ -362,7 +370,7 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
       onMessage({
         tone: 'success',
         title: `${verb} ${plural(count, 'item')}`,
-        detail: 'Submitted. Each step is confirmed by a later observation, and progress is shown in the work panel.'
+        detail: 'Under way. Follow or stop it from the activity button at the top right.'
       });
       setGroup(null);
       onSubmitted?.();
@@ -459,8 +467,8 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
     return (
       <Caption icon="download">
         {single && single.location === 'CASKET'
-          ? `Retrieve from ${units.find((unit) => unit.accountId === single.accountId && unit.casketId === single.casketId)?.label ?? 'its unit'}, then list`
-          : `${chain.hops} of ${rows.length} will be retrieved first`}
+          ? `Take out of ${units.find((unit) => unit.accountId === single.accountId && unit.casketId === single.casketId)?.label ?? 'its unit'}, then list`
+          : `${chain.hops} of ${rows.length} will be taken out of storage first`}
         {' · '}needs {plural(chain.slotsNeeded, 'free inventory slot')}
       </Caption>
     );
@@ -550,15 +558,15 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
         </>;
       }
       if (holdingListings.byHolding === null) {
-        return <Caption icon={holdingListings.failed ? 'info' : 'loader'}>{holdingListings.failed ? `The listing could not be read: ${holdingListings.reason ?? 'no answer'}. Reprice it from the Listings page.` : 'Reading the listing…'}</Caption>;
+        return <Caption icon={holdingListings.failed ? 'info' : 'loader'}>{holdingListings.failed ? `The listing could not be read: ${holdingListings.reason ?? 'no answer'}. Change its price on the Listings page.` : 'Reading the listing…'}</Caption>;
       }
       const found = rows.flatMap((row) => listingsOf(holdingListings, row));
       const held = found.filter((listing) => repriceBlocked(listing) !== null);
       const unread = rows.filter((row) => listedVenues(row).length > 0 && listingsOf(holdingListings, row).length === 0).length;
       // The listings are in the workspace, which is open; only what could not be staged is said here.
       return <>
-        {repriceable.length === 0 ? <Caption icon="info">Nothing here can be repriced from this app.</Caption> : null}
-        {held.length > 0 ? <Caption icon="info">{plural(held.length, 'listing')} cannot be repriced: {repriceBlocked(held[0]!)}.</Caption> : null}
+        {repriceable.length === 0 ? <Caption icon="info">The price of these cannot be changed here.</Caption> : null}
+        {held.length > 0 ? <Caption icon="info">{plural(held.length, 'listing')} cannot change price: {repriceBlocked(held[0]!)}.</Caption> : null}
         {unread > 0 ? <Caption icon="info">{plural(unread, 'item')} {unread === 1 ? 'is' : 'are'} not on the Listings page yet. The next market walk finds {unread === 1 ? 'it' : 'them'}.</Caption> : null}
         <div className="inspector-action">
           <Button size="sm" variant="primary" icon="pencil" disabled={busy || repriceable.length === 0} onClick={stageReprice}>
@@ -592,7 +600,7 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
         <span className="panel-icon"><Icon name="list-checks" size={18} /></span>
         <div className="inspector-hero-text">
           <div className="inspector-name">{plural(count, 'item')} selected</div>
-          <div className="inspector-meta quiet">{breakdown(rows, now)}</div>
+          <div className="inspector-meta quiet">{breakdown(rows, now)}{worth === null ? '' : `, worth ${worth}`}</div>
         </div>
       </div>
     )}
@@ -644,7 +652,7 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
                 onClick={() => choose(option)}
               >
                 <Icon name={GROUP_META[option].icon} size={15} />
-                <span>{GROUP_META[option].tab?.(count) ?? GROUP_META[option].label}</span>
+                <span>{GROUP_META[option].label}</span>
               </button>
             ))}
           </div>
@@ -680,8 +688,8 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
     {frozen || busy ? (
       <div className="toolbar inspector-state">
         {frozen ? (
-          <Tip content="This selection is frozen: a later inventory change will not add to it.">
-            <Badge tone="quiet" icon="lock">Frozen</Badge>
+          <Tip content="Items that arrive later are not added to this selection.">
+            <Badge tone="quiet" icon="lock">Large selection</Badge>
           </Tip>
         ) : null}
         {busy ? <InspectorBusy several={!single} /> : null}
@@ -733,7 +741,6 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
           const open = openRow === key;
           const rowLock = lockOf(row, now);
           const wear = row.paintWear ?? null;
-          const rowTier = wear === null ? null : wearTier(wear);
           const rowBusy = itemIsBusy(busyKeys, row);
           return (
             <li className="roster-item" key={key} data-open={open}>
@@ -748,10 +755,11 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
                   <span className="roster-text">
                     <span className="roster-name">{row.name}</span>
                     <span className="roster-meta quiet">
+                      {/* The float first, whole: it is what tells two copies apart, and the wear is in the name. */}
+                      {wear !== null ? <span className="num roster-float">{formatFloat(wear)}</span> : null}
+                      <span className="roster-price num">{row.marketHashName !== null && prices?.names[row.marketHashName] !== undefined ? formatAmount(prices.names[row.marketHashName], prices.base) : ''}</span>
                       <Icon name={locationLabel(row.location).icon ?? 'package'} size={11} />
-                      {placeOf(row)}
-                      {rowTier ? ` · ${rowTier.label}` : ''}
-                      {wear !== null ? <> · <span className="num">{formatFloat(wear)}</span></> : null}
+                      <span className="roster-place">{placeOf(row)}</span>
                       <ListingMarks venues={listedVenues(row)} size={12} />
                     </span>
                   </span>
@@ -784,13 +792,13 @@ export function ItemInspector({ accountIds, accounts, units, selection, subject,
                     <InspectorAccessories accessories={row.accessories} value={row.appliedValue} onOpen={onOpenItem} />
                     {row.marketHashName ? <OrderBookLine quote={books.get(bookKey(row.accountId, row.marketHashName))} /> : null}
                     {rowLock ? <Caption icon="lock" tone="warn">{lockLabel(rowLock.kind, rowLock.until)}</Caption> : null}
-                    {/* What this one allows, which is not always what the batch allows: it is how
-                        a person finds the item that is holding an action back. */}
-                    <Caption icon="info">
-                      {verdict.allowed.length > 0
-                        ? `On its own: ${ACTION_ORDER.filter((kind) => verdict.allowed.includes(kind)).map((kind) => GROUP_META[groupOf(kind)].label).filter((label, index, all) => all.indexOf(label) === index).join(', ')}`
-                        : 'Nothing can be done to this item on its own.'}
-                    </Caption>
+                    {/* Only where this one allows something the selection as a whole does not: that is the item to drop, or the way to do it alone. */}
+                    {verdict.allowed.length === 0 ? <Caption icon="info">Nothing can be done with this one now.</Caption>
+                      : verdict.allowed.some((kind) => !combined.allowed.includes(kind)) ? (
+                        <Caption icon="info">
+                          Selected by itself, you could also {new Intl.ListFormat('en', { type: 'disjunction' }).format([...new Set(ACTION_ORDER.filter((kind) => verdict.allowed.includes(kind) && !combined.allowed.includes(kind)).map((kind) => GROUP_META[groupOf(kind)].said))])}.
+                        </Caption>
+                      ) : null}
                   </div>
                   <ItemMoreDetails row={row} accounts={accounts} units={units} />
                 </div>

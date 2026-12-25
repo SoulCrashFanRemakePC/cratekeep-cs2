@@ -367,7 +367,7 @@ export function FloatCurveChart({ wears, range, staged = NO_STAGED, layers, log,
                 {/* The tag and the venue's mark say what it is; the ≈ figure, when there is one, is where it sits on this axis. */}
                 <div className="price-chart-tooltip-sub price-chart-tooltip-staged">
                   <Icon name="tag" size={11} />
-                  <span>Staged</span>
+                  <span>In the price panel</span>
                   <VenueMark venue={tip.staged.venue} size={11} />
                   {tip.staged.placed ? <span className="num">{tip.staged.placed}</span> : null}
                 </div>

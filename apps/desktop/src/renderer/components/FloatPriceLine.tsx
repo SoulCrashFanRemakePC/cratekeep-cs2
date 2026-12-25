@@ -16,7 +16,7 @@ import { VenueMark } from './VenueMark.js';
  * The caller shows this only while the grant holds `curves.csfloat`, so main is never sent a read
  * it would refuse.
  */
-export function FloatPriceLine({ name, float }: { name: string; float: number }): React.JSX.Element {
+export function FloatPriceLine({ name, float }: { name: string; float: number }): React.JSX.Element | null {
   const [curve, setCurve] = useState<ItemCurve | undefined>(undefined);
   useEffect(() => {
     let live = true;
@@ -36,15 +36,8 @@ export function FloatPriceLine({ name, float }: { name: string; float: number })
   }
   const doc = curve?.doc ?? null;
   const price = doc === null ? null : priceAtFloat(doc.fairPrice?.vertices, float);
-  if (doc === null || price === null) {
-    return (
-      <Tip content="Too few CSFloat listings to draw a float curve for this item.">
-        <span className="float-price quiet" data-testid="inspector-float-price" data-state="none">
-          <VenueMark venue="csfloat" size={11} decorative />no CSFloat curve
-        </span>
-      </Tip>
-    );
-  }
+  // Too few listings to say, which is most items: a line that says so on every one is noise.
+  if (doc === null || price === null) return null;
   const cents = Math.round(price * 100);
   return (
     <Tip content={`The CSFloat float curve at this item's float, ${float.toFixed(4)}: what it is worth on CSFloat, in ${doc.currency}. An estimate, never a price that is sent.`}>

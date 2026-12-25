@@ -43,7 +43,7 @@ const KEY_INFO = (
     <div className="panel-info-title">A connected key lets this app</div>
     <ul>
       <li>Read your CSFloat balance, fees, standing and sales</li>
-      <li>List items from your Steam inventory, change their prices and delist them</li>
+      <li>List items from your Steam inventory, change their prices and take them down</li>
       <li>Edit and cancel your CSFloat buy orders</li>
       <li>Set your stall away or public</li>
     </ul>

@@ -45,7 +45,8 @@ const config = {
     description: 'Sort storage units by rule, compare marketplaces, plan trade-ups and see what your trading made. Works with several Steam accounts and keeps everything on this computer.',
     maintainer: 'Cratekeep contributors <cratekeep@localhost>',
     vendor: 'Cratekeep contributors',
-    artifactName: 'cratekeep-${version}-${arch}.${ext}',
+    // No version in the name: a script, a shortcut or a login entry that points at the file outlives an update.
+    artifactName: 'cratekeep-${arch}.${ext}',
     desktop: {
       entry: { Name: 'Cratekeep', GenericName: 'CS2 inventory manager', Keywords: 'cs2;counter-strike;steam;inventory;skins;storage;trade;csfloat;', StartupWMClass: 'cratekeep', StartupNotify: 'true', Actions: 'Demo;' },
       desktopActions: { Demo: { Name: 'Open the demo', Exec: 'cratekeep --demo' } }

@@ -1,10 +1,10 @@
 import { writeFile } from 'node:fs/promises';
 import { convert, currencyById, momentumPercent, unitPrice, type FxRates, type VenueQuoteId } from '@cratekeep/market-data';
-import type { PageEnvelope, HistoryPageRow } from '@cratekeep/engine';
+import type { PageEnvelope, HistoryPageRow, InventoryPositionRow, PositionsEnvelope } from '@cratekeep/engine';
 import { cachedImageUrl } from '@cratekeep/catalogue';
 import { baseCurrencyOf, type DesktopSettings, type EngineCommand } from '../../shared/api.js';
 import type {
-  Crate, CratesAnswer, CompareAnswer, ContractInput, ContractResult, FoundContract, HeldSkin, MarketAnswer, MarketQuery, PriceAlert, ProfitAnswer, RulePlan, StorageRule, WorkshopCommand
+  Crate, CrateContentsAnswer, CratePick, CratesAnswer, HeldPrices, CompareAnswer, ContractInput, ContractResult, FoundContract, HeldSkin, MarketAnswer, MarketQuery, PriceAlert, ProfitAnswer, RulePlan, StorageRule, WorkshopCommand
 } from '../../shared/workshop.js';
 import type { CatalogueMediator } from '../catalogue/mediator.js';
 import type { MarketDataHost } from '../market-data/host.js';
@@ -15,6 +15,7 @@ import { MarketTable } from './market-table.js';
 import { lotEvent, matchProfit, type HeldPosition, type TradeEvent } from './profit.js';
 import { commandsFor, planRules, type FullPlan } from './rules.js';
 import { SkinIndex } from './skins.js';
+import { INVENTORY_CAPACITY, crateItems, planTakeOut, takeOutCommands } from './take-out.js';
 import { TIER_NAMES, evaluateContract, findContracts, tierOf, type Candidate, type MathInput } from './tradeup-math.js';
 
 /**
@@ -44,6 +45,9 @@ export type WorkshopDeps = {
 export const AUTO_DELAY_MS = 45_000;
 /** And how long it then leaves the account alone, so a rule can never chase its own tail. */
 export const AUTO_PAUSE_MS = 5 * 60_000;
+
+/** States in which an item's piece of work is over, and the item is free again. */
+const SETTLED: ReadonlySet<string> = new Set(['COMPLETE', 'DONE', 'REJECTED', 'FAILED', 'BLOCKED', 'STOPPED', 'REFUSED']);
 
 /** Connecting reads several things at once; the units are opened after that has settled. */
 export const UNITS_DELAY_MS = 1_500;
@@ -75,6 +79,9 @@ export class Workshop {
     const changed = <T>(value: T): T => { this.deps.onChange(); return value; };
     switch (command.type) {
       case 'crates.read': return this.crates(command.accountIds);
+      case 'crates.contents': return this.contents(command.accountId, command.casketId);
+      case 'crates.takeOut': return this.takeOut(command.accountId, command.casketId, command.picks);
+      case 'prices.held': return this.heldPrices(command.accountIds, command.filter);
       case 'rules.list': return library.rules();
       case 'rules.save': return changed(library.saveRule(command.rule, now));
       case 'rules.delete': library.deleteRule(command.id); return changed(library.rules());
@@ -230,6 +237,70 @@ export class Workshop {
     });
     const loose = holdings.filter((row) => row.location === 'MAIN' && row.defIndex !== STORAGE_UNIT).reduce((sum, row) => sum + row.quantity, 0);
     return { base, crates: crates.sort((left, right) => left.accountId.localeCompare(right.accountId) || left.label.localeCompare(right.label, undefined, { numeric: true })), loose };
+  }
+
+  /** What one unit holds, what the account's inventory has room for, and what is already being moved. */
+  private async inside(accountId: string, casketId: string): Promise<{ rows: NamedHolding[]; room: number; moving: Set<string> }> {
+    const [rows, main, work] = await Promise.all([
+      allHoldings(this.deps.invoke, this.deps.catalogue, [accountId], { location: 'CASKET', casketId }),
+      this.deps.invoke({ type: 'inventory.page', accountIds: [accountId], pageSize: 1, filter: { location: 'MAIN' } } as EngineCommand) as Promise<PageEnvelope<unknown>>,
+      this.deps.invoke({ type: 'work.open', accountIds: [accountId] } as EngineCommand) as Promise<{ rows: Array<{ localId: string | null; memberState: string; commandKind: string; quantity: number }> }>
+    ]);
+    const open = work.rows.filter((row) => row.localId !== null && !SETTLED.has(row.memberState));
+    // A thing on its way out of any unit has its place in the inventory already spoken for.
+    const coming = open.filter((row) => row.commandKind === 'RETRIEVE').reduce((sum, row) => sum + row.quantity, 0);
+    const held = main.kind === 'page' ? main.total.quantity : INVENTORY_CAPACITY;
+    return { rows, room: Math.max(0, INVENTORY_CAPACITY - held - coming), moving: new Set(open.map((row) => row.localId!)) };
+  }
+
+  private async contents(accountId: string, casketId: string): Promise<CrateContentsAnswer> {
+    const [{ rows, room, moving }, units] = await Promise.all([this.inside(accountId, casketId), allUnits(this.deps.invoke, [accountId])]);
+    const { base, priceIn } = this.inBase(rows.flatMap((row) => (row.marketHashName === null ? [] : [row.marketHashName])));
+    return { base, room, items: crateItems(rows, priceIn, moving), complete: units.find((unit) => unit.casketId === casketId)?.complete ?? false };
+  }
+
+  private async takeOut(accountId: string, casketId: string, picks: readonly CratePick[]): Promise<{ quantity: number }> {
+    const { rows, room, moving } = await this.inside(accountId, casketId);
+    const members = planTakeOut(rows, picks, room, moving);
+    // A rule that runs by itself must not put straight back what a person has just taken out.
+    this.quietUntil.set(accountId, this.now().getTime() + AUTO_PAUSE_MS);
+    for (const command of takeOutCommands(members)) await this.deps.invoke(command);
+    this.deps.onChange();
+    return { quantity: members.reduce((sum, member) => sum + member.quantity, 0) };
+  }
+
+  /** `priceOf`, answered in the person's own currency; a price with no exchange rate is no price. */
+  private inBase(names: readonly string[]): { base: string; priceIn: (name: string) => number | null } {
+    const base = baseCurrencyOf(this.deps.settings());
+    const fx = this.fx();
+    const priceOf = this.priceOf(names);
+    return {
+      base,
+      priceIn: (name) => {
+        const cents = priceOf(name);
+        return cents === null || base === 'USD' ? cents : fx === null ? null : convert(cents, 'USD', base, fx)?.cents ?? null;
+      }
+    };
+  }
+
+  private async heldPrices(accountIds: readonly string[], filter: Record<string, unknown> | undefined): Promise<HeldPrices> {
+    const resolved = this.deps.catalogue.resolveFilter(filter);
+    const answer = await this.deps.invoke({ type: 'inventory.positions', accountIds: [...accountIds], ...(resolved === undefined ? {} : { filter: resolved }) } as EngineCommand) as PositionsEnvelope;
+    const out: HeldPrices = { base: baseCurrencyOf(this.deps.settings()), groups: {}, names: {} };
+    // Above the engine's cap there is no whole answer, and the list says so itself.
+    if (answer.kind !== 'positions') return out;
+    const rows = this.deps.catalogue.enrich(answer.rows as unknown as Array<Record<string, unknown>>) as unknown as Array<InventoryPositionRow & { marketHashName: string | null }>;
+    const { priceIn } = this.inBase(rows.flatMap((row) => (row.marketHashName === null ? [] : [row.marketHashName])));
+    for (const row of rows) {
+      const cents = row.marketHashName === null ? null : priceIn(row.marketHashName);
+      if (row.marketHashName !== null && cents !== null) out.names[row.marketHashName] = cents;
+      const key = `${row.accountId}:${row.matchKey}`;
+      const group = out.groups[key] ??= { cents: 0, priced: 0, quantity: 0, wears: 0 };
+      group.quantity += row.quantity;
+      group.wears += 1;
+      if (cents !== null) { group.cents += cents * row.quantity; group.priced += row.quantity; }
+    }
+    return out;
   }
 
   private async plan(rules: readonly StorageRule[]): Promise<FullPlan> {

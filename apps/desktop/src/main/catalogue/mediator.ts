@@ -24,7 +24,8 @@ import {
   type CsfloatKindsRefresh,
   type CsfloatSupport,
   type MatchKey,
-  type SyncOutcome
+  type SyncOutcome,
+  wearTier
 } from '@cratekeep/catalogue';
 import { WEAR_TIERS } from '@cratekeep/ports';
 import type { AppliedAccessory, AppliedKit, AppliedRequirement } from '@cratekeep/engine';
@@ -398,14 +399,16 @@ export class CatalogueMediator {
       }
       const entry = result.entry;
       const collection = this.catalogue.collection(entry.collectionId);
+      // A group that holds several wears is not any one of them, and no single market name is its own.
+      const mixed = mixedWear(row);
       return {
         ...row,
         matchKey: key,
-        name: displayName(entry, wear),
+        name: displayName(entry, mixed ? null : wear),
         // A kind with no market has no market page: naming one would offer a dead Steam Market link.
         // The bare market name, never the display name: Steam has one name for every Doppler phase,
         // and a phase in it is a name no order book, curve or market page knows.
-        marketHashName: entry.marketable === false ? null : marketHashName(entry, wear),
+        marketHashName: entry.marketable === false || mixed ? null : marketHashName(entry, wear),
         category: entry.category,
         rarity: entry.rarity,
         collection: collection ? { id: collection.id, name: collection.name } : null,
@@ -1023,4 +1026,9 @@ const WEAR_SUFFIX = / \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-
 /** `AK-47 | Redline (Field-Tested)` → `AK-47 | Redline`: the catalogue's base name, which a picture belongs to. */
 function stripWearTier(name: string): string {
   return name.replace(WEAR_SUFFIX, '');
+}
+
+/** Whether a row stands for skins of more than one wear: a group from Factory New to Well-Worn, say. */
+export function mixedWear(row: { minWear?: unknown; maxWear?: unknown }): boolean {
+  return typeof row.minWear === 'number' && typeof row.maxWear === 'number' && wearTier(row.minWear)?.label !== wearTier(row.maxWear)?.label;
 }

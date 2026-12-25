@@ -170,8 +170,8 @@ export function HoldingsPanel({
                 ) : null}
 
                 {unpriced > 0 ? (
-                  <Chip icon="info" tip="An item with no price is left out, never counted as zero. The Priced card below says why each is unpriced.">
-                    {plural(unpriced, 'item')} unpriced
+                  <Chip icon="info" tip="An item with no price is left out, never counted as zero. The Priced card below says why.">
+                    {plural(unpriced, 'item')} without a price
                   </Chip>
                 ) : null}
                 {totals.market.settled && missing.length === 0 && !inventoryLeftOut && answer.fill !== 'stopped' && unpriced === 0 ? (

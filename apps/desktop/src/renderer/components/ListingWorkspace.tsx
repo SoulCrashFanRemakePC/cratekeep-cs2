@@ -542,11 +542,11 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
   const strategy = bulk.applied ? STRATEGIES.find((entry) => entry.id === bulk.applied!.id) : undefined;
   // What the header says in one line, so the pill still reports the state of the work folded up.
   const summary = [
-    `${plural(shown.length, intent.noun)} staged`,
+    plural(shown.length, intent.noun),
     ...(refused.length > 0 ? [`${refused.length} refused`] : []),
     ...(unchanged > 0 ? [`${unchanged} unchanged`] : []),
-    ...(unpriced > 0 ? [`${unpriced} unpriced`] : [])
-  ].join(' · ');
+    ...(unpriced > 0 ? [unpriced === shown.length ? 'none priced yet' : `${unpriced} still to price`] : [])
+  ].join(', ');
   const attention = unpriced > 0 || refused.length > 0 ? 'true' : undefined;
 
   const launcher = (
@@ -559,8 +559,8 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
       // window rather than vanishing, because a staging nobody can reach is the one-way door again.
       data-floating={slot ? undefined : 'true'}
       aria-expanded={open}
-      aria-label={`Listing workspace: ${summary}`}
-      title={`Listing workspace · ${summary}`}
+      aria-label={`${intent.title}: ${summary}`}
+      title={`${intent.title}: ${summary}`}
       onClick={() => dispatch({ type: open ? 'fold' : 'reveal' })}
     >
       <span className="listing-pill-glyph"><Icon name={intent.icon} size={14} /></span>
@@ -576,7 +576,7 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
         ref={dock}
         className="listing-dock"
         role="region"
-        aria-label="Listing workspace"
+        aria-label={intent.title}
         data-attention={attention}
         style={{ top: anchor.top, right: anchor.right, maxHeight: `calc(100vh - ${anchor.top + 16}px)` }}
       >
@@ -585,12 +585,12 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
             type="button"
             className="listing-dock-toggle"
             aria-expanded={true}
-            title="Fold the listing workspace into its pill. Everything staged stays."
+            title="Put the panel away. Everything in it stays."
             onClick={() => dispatch({ type: 'fold' })}
           >
             <span className="panel-icon"><Icon name={intent.icon} size={15} /></span>
             <span className="listing-dock-heading">
-              <span className="listing-dock-title">Listing workspace</span>
+              <span className="listing-dock-title">{intent.title}</span>
               <span className="listing-dock-sub">{summary}</span>
             </span>
             <Icon name="chevron-up" size={15} className="listing-dock-chevron" />
@@ -600,8 +600,8 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
           <IconButton
             icon="x"
             size="sm"
-            label="Close the listing workspace"
-            title="Close and unstage everything. The items stay selected."
+            label="Empty and close this panel"
+            title="Empty and close. Nothing is listed, and the items stay selected."
             onClick={() => dispatch({ type: 'close' })}
           />
         </header>
@@ -619,7 +619,7 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
               onClick={() => dispatch({ type: 'bulkOpen', open: !bulk.open })}
             >
               <Icon name={bulk.open ? 'chevron-down' : 'chevron-right'} size={13} className="listing-bulk-chevron" />
-              <span className="kicker">Price all rows</span>
+              <span className="kicker">Price them all at once</span>
               {bulk.open ? null : (
                 <span className="listing-bulk-summary">
                   {bulkPriced.quote ? (
@@ -697,7 +697,7 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
                         strategy: next === KEEP_STRATEGY ? undefined : next === NO_STRATEGY ? { id: null, venues: null } : { id: next, venues: options.find((option) => option.id === next)?.venues ?? null }
                       })}
                     />
-                    <Tip label="How the listing strategy for every row works" content="Written on every row that has not chosen its own and whose marketplace the strategy lists on. None lists each row at the price typed, and nothing reprices it after. Apply to all writes it on every row." />
+                    <Tip label="How the listing strategy for every row works" content="Written on every row that has not chosen its own and whose marketplace the strategy lists on. None lists each row at the price typed, and nothing changes it after. Apply to all writes it on every row." />
                   </div>
                 ) : null}
               </div>
@@ -713,7 +713,7 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
             </Caption>
           ) : null}
 
-          <ul className="listing-rows" aria-label="Staged for pricing">
+          <ul className="listing-rows" aria-label={intent.title}>
             {shown.map((row) => {
               const { entry } = row;
               const currency = rowCurrency(row);
@@ -871,7 +871,7 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
               </span>
             ) : null}
             {unpriced > 0 ? (
-              <span className="listing-tally" data-tone="warn" title={`${plural(unpriced, intent.noun)} without a price`}><Icon name="alert-circle" size={12} />{unpriced.toLocaleString()} unpriced</span>
+              <span className="listing-tally" data-tone="warn" title={`${plural(unpriced, intent.noun)} without a price`}><Icon name="alert-circle" size={12} />{unpriced.toLocaleString()} still to price</span>
             ) : null}
           </span>
           <Button
@@ -881,7 +881,7 @@ export function ListingWorkspace<E extends StagedEntry>({ workspace, accounts, o
             disabled={sendable.length === 0 || overCsfloatBatch}
             onClick={() => list(sendable)}
           >
-            {intent.verb} all {plural(sendable.length, intent.noun)}
+            {sendable.length === 0 ? intent.verb : `${intent.verb}${intent.verb === 'List' ? '' : ' of'} ${plural(sendable.length, intent.noun)}`}
           </Button>
         </footer>
       </aside>,
@@ -944,7 +944,7 @@ function StrategyPrice({ label, preview }: { label: string; preview: ListingStra
   // The line is the width of the two fields it replaces, and the control above it names the
   // strategy, so the line says the figures; the whole sentence is its tip.
   let text = `${label} sets the price`;
-  let tip = `${label} sets the price, and changes it as it reprices.`;
+  let tip = `${label} sets the price, and changes it over time.`;
   let tone: 'warn' | undefined;
   if (preview?.state === 'reading') {
     text = 'Reading its price…';
@@ -953,7 +953,7 @@ function StrategyPrice({ label, preview }: { label: string; preview: ListingStra
     const buyer = formatAmount(preview.buyerCents, preview.currency);
     const receive = preview.receiveCents === null ? null : formatAmount(preview.receiveCents, preview.currency);
     text = `Lists at ${formatTick(preview.buyerCents, preview.currency)}${preview.receiveCents === null ? '' : ` · you get ${formatTick(preview.receiveCents, preview.currency)}`}`;
-    tip = `${label} would list it now with the buyer paying ${buyer}${receive ? `, which pays you ${receive}` : ''}. It changes the price as it reprices.`;
+    tip = `${label} would list it now with the buyer paying ${buyer}${receive ? `, which pays you ${receive}` : ''}. It changes the price over time.`;
   } else if (preview?.state === 'waiting') {
     text = `Waits: ${preview.why}`;
     tip = `${label} would not list it yet: ${preview.why}. It lists it once it can.`;
@@ -981,10 +981,10 @@ function chipOfPlan(plan: RowPlan, current: CurrentListingStrategy | null, verb:
     case 'release':
       return plan.to === 'fallback'
         ? { icon: 'route', tone: 'info', short: 'Back to default', text: `${verb} takes it from ${current?.label ?? 'its strategy'}, and ${chosen} lists it again.` }
-        : { icon: 'route', tone: 'info', short: 'Lets go', text: `${verb} takes it from ${current?.label ?? 'its strategy'}. It stays at the price it is listed at, and nothing reprices it.` };
+        : { icon: 'route', tone: 'info', short: 'Lets go', text: `${verb} takes it from ${current?.label ?? 'its strategy'}. It stays at the price it is listed at, and nothing changes it.` };
     case 'price':
       return plan.release
-        ? { icon: 'route', tone: 'info', short: 'Lets go', text: `It is under ${current?.label ?? 'a strategy'}, which lets it go first. Then it is listed at the price typed, and nothing reprices it.` }
+        ? { icon: 'route', tone: 'info', short: 'Lets go', text: `It is under ${current?.label ?? 'a strategy'}, which lets it go first. Then it is listed at the price typed, and nothing changes it.` }
         : null;
     default:
       return null;

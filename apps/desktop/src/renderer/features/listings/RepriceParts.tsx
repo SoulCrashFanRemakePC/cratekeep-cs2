@@ -35,12 +35,12 @@ export function TileReprice({ row, name, onReprice }: {
   const state = repriceState(row, now);
   if (state.kind === 'cooling-down') {
     return (
-      <button type="button" className="btn btn-ghost btn-sm tile-cooldown" data-testid="tile-cooldown" aria-label={`Reprice ${name}`} title={cooldownTip(state.leftMs)} onClick={() => onReprice(row)}>
+      <button type="button" className="btn btn-ghost btn-sm tile-cooldown" data-testid="tile-cooldown" aria-label={`Change the price of ${name}`} title={cooldownTip(state.leftMs)} onClick={() => onReprice(row)}>
         <Icon name="clock" size={10} /><span className="num">{formatCountdown(state.leftMs)}</span>
       </button>
     );
   }
-  return state.kind === 'ready' ? <IconButton icon="pencil" size="sm" label={`Reprice ${name}`} onClick={() => onReprice(row)} /> : null;
+  return state.kind === 'ready' ? <IconButton icon="pencil" size="sm" label={`Change the price of ${name}`} onClick={() => onReprice(row)} /> : null;
 }
 
 /**

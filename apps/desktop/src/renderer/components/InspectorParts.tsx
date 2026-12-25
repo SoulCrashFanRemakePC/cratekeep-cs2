@@ -129,7 +129,7 @@ export function InspectorWear({ paintWear, paintSeed, range }: {
         {tier ? <span className="tip-line">{tier.label}</span> : null}
         <span className="tip-line">Float {formatFloat(paintWear)}</span>
         {norm !== null && range ? (
-          <span className="tip-line">Norm float {formatFloat(norm)}, its place in this skin's own range of {range.minFloat} to {range.maxFloat}</span>
+          <span className="tip-line">This skin runs from {range.minFloat} to {range.maxFloat}, and this one is {(norm * 100).toFixed(1)}% of the way in</span>
         ) : null}
         {paintSeed !== null ? <span className="tip-line">Pattern {paintSeed}</span> : null}
       </>}>

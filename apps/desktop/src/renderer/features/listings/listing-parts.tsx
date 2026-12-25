@@ -89,12 +89,12 @@ export function DelistPrompt({ phase, name, onAnswer }: {
   onAnswer: (yes: boolean) => void;
 }): React.JSX.Element {
   return (
-    <span className="delist-prompt" data-phase={phase} role={phase === 'asking' ? 'group' : 'status'} aria-label={phase === 'asking' ? `Delist ${name}?` : undefined} onClick={stopTilePress} onDoubleClick={stopTilePress}>
+    <span className="delist-prompt" data-phase={phase} role={phase === 'asking' ? 'group' : 'status'} aria-label={phase === 'asking' ? `Take down ${name}?` : undefined} onClick={stopTilePress} onDoubleClick={stopTilePress}>
       {phase === 'asking' ? <>
-        <span className="delist-prompt-label">Delist?</span>
-        <Button size="sm" variant="danger" aria-label={`Yes, delist ${name}`} onClick={() => onAnswer(true)}>Yes</Button>
+        <span className="delist-prompt-label">Take it down?</span>
+        <Button size="sm" variant="danger" aria-label={`Yes, take down ${name}`} onClick={() => onAnswer(true)}>Yes</Button>
         <Button size="sm" aria-label={`No, keep ${name} listed`} onClick={() => onAnswer(false)}>No</Button>
-      </> : <><Spinner size={12} /> Delisting…</>}
+      </> : <><Spinner size={12} /> Taking down…</>}
     </span>
   );
 }

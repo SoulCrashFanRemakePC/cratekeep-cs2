@@ -48,7 +48,7 @@ export function ListingInspector({ rows, subject, accountName, multiAccount, bus
 }): React.JSX.Element {
   if (rows.length === 0) {
     return <aside className="inspector" aria-label="Listing inspector">
-      <Empty icon="tag" title="No listing selected" />
+      <Empty icon="tag" title="Nothing selected" hint="Click a listing to change its price or take it down." />
     </aside>;
   }
   if (rows.length === 1) {
@@ -166,15 +166,15 @@ function OneListing({ row, account, multiAccount, busy, staged, delisting, onRep
         <div className="inspector-action">
           {noReprice === null ? (
             <Button size="sm" variant="primary" icon="pencil" onClick={() => onReprice(row)}>
-              {staged ? 'Open the listing workspace' : 'Reprice'}
+              {staged ? 'Show the price panel' : 'Change price'}
             </Button>
           ) : null}
-          {noDelist === null ? <Button size="sm" variant="danger" icon="trash" onClick={() => delisting.ask(row)}>Delist</Button> : null}
+          {noDelist === null ? <Button size="sm" variant="danger" icon="trash" onClick={() => delisting.ask(row)}>Take down</Button> : null}
         </div>
       )}
       {/* A withheld action says why, once: it is the rare listing, and a missing button reads as a fault. */}
-      {noReprice !== null ? <Caption icon="info">Reprice unavailable: {noReprice}.</Caption> : null}
-      {noDelist !== null ? <Caption icon="info">Delist unavailable: {noDelist}.</Caption> : null}
+      {noReprice !== null ? <Caption icon="info">Its price cannot be changed: {noReprice}.</Caption> : null}
+      {noDelist !== null ? <Caption icon="info">It cannot be taken down: {noDelist}.</Caption> : null}
     </div>
 
     <InspectorWear paintWear={row.paintWear} paintSeed={row.paintSeed} range={row} />
@@ -264,7 +264,7 @@ function ManyListings({ rows, subject, accountName, multiAccount, busyKeys, stag
       ) : null}
       {plan.blocked.map(({ reason, rows: held }) => (
         <Caption key={reason} icon="info">
-          Reprice unavailable: {plural(held.length, 'listing')} {held.length === 1 ? 'is' : 'are'} {reason}.
+          Price cannot be changed: {plural(held.length, 'listing')} {held.length === 1 ? 'is' : 'are'} {reason}.
         </Caption>
       ))}
     </div>
@@ -294,7 +294,7 @@ function ManyListings({ rows, subject, accountName, multiAccount, busyKeys, stag
                     {wear !== null ? <> · <span className="num">{formatFloat(wear)}</span></> : null}
                   </span>
                 </span>
-                {staged ? <span className="roster-mark" title="Staged in the listing workspace"><Icon name="pencil" size={12} /></span> : null}
+                {staged ? <span className="roster-mark" title="In the price panel"><Icon name="pencil" size={12} /></span> : null}
                 {rowBusy ? <span className="roster-mark" title="Busy: an open command names its item"><Icon name="hourglass" size={12} /></span> : null}
                 {row.awaitingConfirmation === 1 ? <span className="roster-mark" title="Waiting for you to confirm on your phone"><Icon name="smartphone" size={12} /></span> : null}
                 <Icon name={open ? 'chevron-up' : 'chevron-down'} size={13} className="roster-chevron" />
@@ -327,7 +327,7 @@ function ManyListings({ rows, subject, accountName, multiAccount, busyKeys, stag
                     {row.receiveCents === null ? ' buyer pays' : ` buyer pays · you receive ${formatAmount(row.receiveCents, row.currency)}`}
                   </span>
                   <InspectorWear paintWear={wear} paintSeed={row.paintSeed} range={row} />
-                  {noReprice !== null ? <Caption icon="info">Reprice unavailable: this listing is {noReprice}.</Caption> : null}
+                  {noReprice !== null ? <Caption icon="info">Its price cannot be changed: this listing is {noReprice}.</Caption> : null}
                 </div>
               </div>
             ) : null}
@@ -351,6 +351,6 @@ function breakdown(rows: readonly NamedListing[], stagedKeys: ReadonlySet<string
   const waiting = rows.filter((row) => row.awaitingConfirmation === 1).length;
   if (waiting) parts.push(`${waiting} awaiting confirmation`);
   const staged = rows.filter((row) => stagedKeys.has(listingKey(row))).length;
-  if (staged) parts.push(`${staged} staged`);
+  if (staged) parts.push(`${staged} in the price panel`);
   return parts.join(', ');
 }

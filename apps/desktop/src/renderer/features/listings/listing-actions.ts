@@ -50,12 +50,12 @@ export function repriceBlocked(row: NamedListing): string | null {
 
 /** Why this listing cannot be delisted, or `null` when it can. */
 export function delistBlocked(row: NamedListing): string | null {
-  if (!VENUE_SUPPORT[row.venue].delist) return 'on a marketplace that cannot be delisted from here';
+  if (!VENUE_SUPPORT[row.venue].delist) return 'on a marketplace that cannot be taken down from here';
   if (row.venue === 'CSFLOAT') return row.state === 'listed' ? null : 'not an active CSFloat listing';
   // Steam would take the removal. What could never follow is the proof: a listing gone from the
   // market is a cancel only if the item is seen back in inventory, and with no item to look for
   // the engine could not tell it from a sale — the work would wait for ever.
-  return row.localId ? null : 'not matched to an item this app holds, so a delist could not be told from a sale';
+  return row.localId ? null : 'not matched to an item this app holds, so taking it down could not be told from a sale';
 }
 
 /** A standing listing in the listing workspace. */
@@ -133,9 +133,9 @@ export function stagePlan(rows: readonly NamedListing[], isStaged: (key: string)
  * The button a selection of several listings offers, or `null` when none of them can be staged.
  * Once every listing that can be staged is, the press only opens the workspace, and says so.
  */
-export function stageVerb(plan: StagePlan): 'Stage listings' | 'Open the listing workspace' | null {
-  if (plan.unstaged.length > 0) return 'Stage listings';
-  return plan.staged.length > 0 ? 'Open the listing workspace' : null;
+export function stageVerb(plan: StagePlan): 'Change prices' | 'Show the price panel' | null {
+  if (plan.unstaged.length > 0) return 'Change prices';
+  return plan.staged.length > 0 ? 'Show the price panel' : null;
 }
 
 /**
@@ -146,7 +146,8 @@ export function stageVerb(plan: StagePlan): 'Stage listings' | 'Open the listing
  * cooldown is admitted and held by the engine until the cooldown ends; the work panel counts it down.
  */
 export const REPRICE_INTENT: WorkspaceIntent<StagedListing> = {
-  verb: 'Reprice',
+  title: 'Change prices',
+  verb: 'Change price',
   noun: 'listing',
   icon: 'pencil',
   refused: 'the new price',
@@ -225,10 +226,10 @@ export function useDelisting(report: (message: Message | null) => void, refreshW
       // Work appears out of nothing here and raises no observation notice, so the indicator is
       // asked to read again rather than left to find out at its next poll.
       refreshWork();
-      report({ tone: 'success', title: `Delisting ${listingTitle(row)}`, detail: 'Submitted. It is confirmed by a later observation, and progress is shown in the work panel.' });
+      report({ tone: 'success', title: `Taking down ${listingTitle(row)}`, detail: 'Submitted. It is confirmed by a later observation, and progress is shown in the work panel.' });
     } catch (error) {
       // The engine's own words, verbatim.
-      report({ tone: 'error', title: 'The delist was not accepted', detail: error instanceof Error ? error.message : String(error) });
+      report({ tone: 'error', title: 'It could not be taken down', detail: error instanceof Error ? error.message : String(error) });
     } finally {
       setSending((current) => { const next = new Set(current); next.delete(key); return next; });
     }

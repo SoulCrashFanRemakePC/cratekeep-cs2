@@ -172,11 +172,11 @@ export const LEDGER_KIND: Readonly<Record<string, StateLabel>> = {
 /** The kinds a command can be, as a verb a person would use. */
 export const COMMAND_KIND: Readonly<Record<string, { label: string; icon: IconName; progressive: string }>> = {
   STORE: { label: 'Store', icon: 'archive', progressive: 'Storing' },
-  RETRIEVE: { label: 'Retrieve', icon: 'download', progressive: 'Retrieving' },
+  RETRIEVE: { label: 'Take out', icon: 'upload', progressive: 'Taking out' },
   TRANSFER: { label: 'Transfer', icon: 'send', progressive: 'Transferring' },
   LIST: { label: 'List for sale', icon: 'tag', progressive: 'Listing' },
-  REPRICE: { label: 'Reprice', icon: 'pencil', progressive: 'Repricing' },
-  DELIST_TO_STORE: { label: 'Delist to storage', icon: 'undo', progressive: 'Delisting' }
+  REPRICE: { label: 'Change price', icon: 'pencil', progressive: 'Changing the price of' },
+  DELIST_TO_STORE: { label: 'Take down and store', icon: 'undo', progressive: 'Taking down' }
 };
 
 // ---------------------------------------------------------------------------- work
@@ -206,7 +206,7 @@ export const WORK_STATE: Readonly<Record<string, StateLabel>> = {
   AWAITING_CONFIRMATION: { label: 'On Steam, waiting for your phone confirmation', tone: 'accent', icon: 'smartphone' },
   // A transfer batch retrieving a crated item before its offer goes: the hop is a casket move,
   // proved by a later complete walk, and the send waits on it.
-  RETRIEVING: { label: 'Retrieving from storage', tone: 'accent', icon: 'archive' },
+  RETRIEVING: { label: 'Taking out of storage', tone: 'accent', icon: 'archive' },
   // A CSFloat listing CSFloat refused because its copy of the inventory does not hold the item
   // yet: it is sent again on a schedule until CSFloat shows it, or gives up after an hour (CSF-58).
   // `inventoryWaitPhrase` says when.
@@ -392,25 +392,25 @@ export type Destination = { icon: IconName; verb: string; done?: string; venue?:
 /** By command kind: the glyph the indicator travels toward. */
 export const DESTINATION: Readonly<Record<string, Destination>> = {
   STORE: { icon: 'archive', verb: 'Storing', done: 'Stored' },
-  RETRIEVE: { icon: 'download', verb: 'Retrieving', done: 'Retrieved' },
+  RETRIEVE: { icon: 'upload', verb: 'Taking out', done: 'Took out' },
   TRANSFER: { icon: 'send', verb: 'Transferring', done: 'Transferred' },
   // A send to another owned account: its members are read from the send hop of each source.
   ACCOUNT_TRANSFER: { icon: 'send', verb: 'Transferring', done: 'Transferred' },
   LIST: { icon: 'tag', verb: 'Listing', done: 'Listed', venue: 'steam' },
-  REPRICE: { icon: 'pencil', verb: 'Repricing', done: 'Repriced', venue: 'steam' },
+  REPRICE: { icon: 'pencil', verb: 'Changing the price of', done: 'Changed the price of', venue: 'steam' },
   // A new price by the older route: the listing is removed and the item listed again. The desktop
   // never asks for it; this row is for a window over an engine host that does.
   RELIST: { icon: 'refresh', verb: 'Relisting', done: 'Relisted', venue: 'steam' },
   // A delist asked for by hand. The engine has no such command: the work read names it.
-  DELIST: { icon: 'trash', verb: 'Delisting', done: 'Delisted', venue: 'steam', joiner: 'from' },
-  DELIST_TO_STORE: { icon: 'undo', verb: 'Delisting', done: 'Delisted', venue: 'steam', joiner: 'from' },
+  DELIST: { icon: 'trash', verb: 'Taking down', done: 'Took down', venue: 'steam', joiner: 'from' },
+  DELIST_TO_STORE: { icon: 'undo', verb: 'Taking down', done: 'Took down', venue: 'steam', joiner: 'from' },
   CSFLOAT_LIST: { icon: 'tag', verb: 'Listing', done: 'Listed', venue: 'csfloat' },
   // The engine's own name for the same work: `work.open` reports a CSFloat operation as
   // `CSFLOAT_<kind>`, and a create is what the outbox called `CSFLOAT_LIST`. Without this row the
   // listing read "Working on" and named no marketplace from the moment the engine admitted it.
   CSFLOAT_CREATE: { icon: 'tag', verb: 'Listing', done: 'Listed', venue: 'csfloat' },
-  CSFLOAT_REPRICE: { icon: 'pencil', verb: 'Repricing', done: 'Repriced', venue: 'csfloat' },
-  CSFLOAT_CANCEL: { icon: 'trash', verb: 'Delisting', done: 'Delisted', venue: 'csfloat', joiner: 'from' },
+  CSFLOAT_REPRICE: { icon: 'pencil', verb: 'Changing the price of', done: 'Changed the price of', venue: 'csfloat' },
+  CSFLOAT_CANCEL: { icon: 'trash', verb: 'Taking down', done: 'Took down', venue: 'csfloat', joiner: 'from' },
   CSFLOAT_DELIVER: { icon: 'send', verb: 'Delivering', done: 'Delivered', venue: 'csfloat', joiner: 'sold on' },
   // The engine's own confirmation of a listing or an offer its work made. Only a host that composed a
   // confirmation port does this; the desktop never does, and this row is for a window over such a host.
@@ -435,11 +435,11 @@ export const DESTINATION: Readonly<Record<string, Destination>> = {
 /** The hop an item is on now, so a chained command reads as two steps rather than one jump. */
 export const ACTION_DESTINATION: Readonly<Record<string, Destination>> = {
   STORE_IN_CASKET: { icon: 'archive', verb: 'Storing', done: 'Stored' },
-  RETRIEVE_FROM_CASKET: { icon: 'download', verb: 'Retrieving', done: 'Retrieved' },
+  RETRIEVE_FROM_CASKET: { icon: 'upload', verb: 'Taking out', done: 'Took out' },
   CREATE_SELL_LISTING: { icon: 'tag', verb: 'Listing', done: 'Listed', venue: 'steam' },
-  REMOVE_SELL_LISTING: { icon: 'undo', verb: 'Delisting', done: 'Delisted', venue: 'steam', joiner: 'from' },
+  REMOVE_SELL_LISTING: { icon: 'undo', verb: 'Taking down', done: 'Took down', venue: 'steam', joiner: 'from' },
   // A Steam reprice's one hop: the price is changed on the listing that is there.
-  UPDATE_SELL_LISTING_PRICE: { icon: 'pencil', verb: 'Repricing', done: 'Repriced', venue: 'steam' },
+  UPDATE_SELL_LISTING_PRICE: { icon: 'pencil', verb: 'Changing the price of', done: 'Changed the price of', venue: 'steam' },
   // A lower price that was waiting for its confirmation being withdrawn: the listing keeps the price it has.
   DISCARD_SELL_LISTING_PRICE_CHANGE: { icon: 'undo', verb: 'Cancelling the price change', done: 'Cancelled the price change', venue: 'steam' },
   SEND_TRADE_OFFER: { icon: 'send', verb: 'Sending', done: 'Sent' },
@@ -452,8 +452,8 @@ export const ACTION_DESTINATION: Readonly<Record<string, Destination>> = {
   // A CSFloat operation's action. The second hop of a listing from a unit, and the only one of any
   // other CSFloat work.
   CSFLOAT_CREATE: { icon: 'tag', verb: 'Listing', done: 'Listed', venue: 'csfloat' },
-  CSFLOAT_REPRICE: { icon: 'pencil', verb: 'Repricing', done: 'Repriced', venue: 'csfloat' },
-  CSFLOAT_CANCEL: { icon: 'trash', verb: 'Delisting', done: 'Delisted', venue: 'csfloat', joiner: 'from' }
+  CSFLOAT_REPRICE: { icon: 'pencil', verb: 'Changing the price of', done: 'Changed the price of', venue: 'csfloat' },
+  CSFLOAT_CANCEL: { icon: 'trash', verb: 'Taking down', done: 'Took down', venue: 'csfloat', joiner: 'from' }
 };
 
 /** What a marketplace is called in a sentence. */
@@ -650,7 +650,7 @@ export function chipLabel(chip: {
       return `Float about ${number(chip.value)}`;
     }
     case 'norm': {
-      if (chip.value === undefined) return 'Norm float';
+      if (chip.value === undefined) return 'Float within its range';
       const percent = Math.round(chip.value * 1000) / 10;
       // The extremes are what people actually ask for, and "top 1 %" is how they say it.
       if (chip.op === '<' || chip.op === '<=') return `Top ${trimPercent(percent)} % of its range`;
@@ -687,7 +687,7 @@ export const CSFLOAT_STATE: Readonly<Record<string, StateLabel>> = {
   inventory: { label: 'Available', tone: 'neutral', icon: 'package' },
   listed: { label: 'Listed', tone: 'positive', icon: 'tag' },
   sold: { label: 'Sold', tone: 'positive', icon: 'coins' },
-  delisted: { label: 'Delisted', tone: 'quiet', icon: 'x-circle' },
+  delisted: { label: 'Taken down', tone: 'quiet', icon: 'x-circle' },
   cancelled: { label: 'Cancelled', tone: 'quiet', icon: 'x-circle' },
   queued: { label: 'Queued', tone: 'accent', icon: 'hourglass' },
   pending: { label: 'Awaiting delivery', tone: 'accent', icon: 'send' },

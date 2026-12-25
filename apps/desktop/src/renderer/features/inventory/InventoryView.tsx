@@ -29,6 +29,12 @@ import { SortControl, type SortDirection, type SortOption } from '../../componen
 import { compareNames } from '../../../shared/name-order.js';
 import type { Message } from '../../components/ui.js';
 import { extensions } from '../../lib/extensions.js';
+import type { HeldPrices } from '../../../shared/workshop.js';
+import { wearTier } from '../../lib/format.js';
+import { plural } from '../../lib/labels.js';
+import { formatAmount } from '../../lib/money.js';
+import { INVENTORY_SURFACES, useRead, workshop } from '../../lib/workshop.js';
+import { priceOfRow } from './row-price.js';
 
 export type { InventorySelection };
 export { emptyInventorySelection, selectionQuantity };
@@ -53,9 +59,10 @@ type NamedGroup = InventoryGroupRow & Named;
  * count is the group's quantity, forty cases counting forty, because that is the number the row
  * shows.
  */
-type GroupSort = 'name' | 'count';
+type GroupSort = 'name' | 'value' | 'count';
 const GROUP_SORTS: ReadonlyArray<SortOption<GroupSort>> = [
   { id: 'name', label: 'Name', asc: 'A to Z', desc: 'Z to A' },
+  { id: 'value', label: 'Value', asc: 'lowest first', desc: 'highest first' },
   { id: 'count', label: 'Item count', asc: 'fewest first', desc: 'most first' }
 ];
 /**
@@ -156,6 +163,9 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
     ...(resolved.chips.length ? { chips: resolved.chips } : {})
   };
   const filterKey = JSON.stringify(filter);
+  // Prices come beside the rows and not in them: a price that moves repaints a figure, and does not
+  // read the list again and lose the reader's place in it.
+  const prices = useRead(`prices:${queryScope}:${filterKey}`, () => workshop.heldPrices(queryScope.split('\0'), JSON.parse(filterKey) as Record<string, unknown>), [...INVENTORY_SURFACES, 'market', 'catalogue']).value;
   /**
    * The whole group summary, in name or count order.
    *
@@ -187,9 +197,16 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
       } while (cursor);
       if (stale || !head) continue;
       const sign = groupDirection === 'desc' ? -1 : 1;
+      // An order by value needs the values first; a group nobody prices is last whichever way it runs.
+      const values = groupSort === 'value' ? (await workshop.heldPrices(queryScope.split('\0'), JSON.parse(filterKey) as Record<string, unknown>)).groups : {};
+      const valueOf = (row: NamedGroup): number | null => { const held = values[`${row.accountId}:${row.matchKey}`]; return held && held.priced > 0 ? held.cents : null; };
+      const byValue = (left: NamedGroup, right: NamedGroup): number => {
+        const a = valueOf(left); const b = valueOf(right);
+        return a === null || b === null ? (a === b ? 0 : a === null ? 1 : -1) : sign * (a - b);
+      };
       // Equal counts fall back to A to Z whichever way the counts run, so a tie reads as a list.
-      rows.sort((left, right) => (groupSort === 'count' ? sign * (left.quantity - right.quantity) : 0)
-        || (groupSort === 'count' ? 1 : sign) * compareNames(groupSortName(left), groupSortName(right))
+      rows.sort((left, right) => (groupSort === 'count' ? sign * (left.quantity - right.quantity) : groupSort === 'value' ? byValue(left, right) : 0)
+        || (groupSort === 'name' ? sign : 1) * compareNames(groupSortName(left), groupSortName(right))
         || left.accountId.localeCompare(right.accountId) || left.matchKey.localeCompare(right.matchKey));
       return { ...head, rows, nextCursor: null, hasNext: false };
     }
@@ -369,6 +386,7 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
       subject={subject}
       busyKeys={busyKeys}
       onOpenItem={onOpenItem}
+      prices={prices}
       onMessage={setMessage}
       destinations={destinations}
       onDestinations={setDestinations}
@@ -401,8 +419,8 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
   return <Panel className="enter">
     <PageHeader
       badge={selection.manifest ? (
-        <Tip content={`More than the ${HIGHLIGHT_CAP.toLocaleString()} items this screen can highlight, so the selection is held as a frozen set: a later inventory change will not silently add to it.`}>
-          <Badge tone="accent" icon="lock">Frozen selection</Badge>
+        <Tip content={`More than the ${HIGHLIGHT_CAP.toLocaleString()} items this screen can highlight, so they are held as one set. Items that arrive later are not added to it.`}>
+          <Badge tone="accent" icon="lock">Large selection</Badge>
         </Tip>
       ) : null}
       actions={<>
@@ -427,8 +445,8 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
       <div className="toolbar page-controls">
         <FilterBar chips={chips} onChange={setChips} accounts={scopeAccounts} units={scopeUnits} holdingsOf={queryScope.split('\0')} />
         {view === 'tiles'
-          ? <SortControl label="Sort items by" options={TILE_SORTS} value={tileSort} direction={tileDirection} onSort={setTileSort} onDirection={setTileDirection} />
-          : <SortControl label="Sort item groups by" options={GROUP_SORTS} value={groupSort} direction={groupDirection} onSort={setGroupSort} onDirection={setGroupDirection} />}
+          ? <SortControl label="Sort items by" options={TILE_SORTS} value={tileSort} direction={tileDirection} onSort={(next) => { setTileSort(next); setTileDirection(next === 'price' || next === 'seen' ? 'desc' : 'asc'); }} onDirection={setTileDirection} />
+          : <SortControl label="Sort item groups by" options={GROUP_SORTS} value={groupSort} direction={groupDirection} onSort={(next) => { setGroupSort(next); setGroupDirection(next === 'name' ? 'asc' : 'desc'); }} onDirection={setGroupDirection} />}
         {catalogueRevision || catalogueUnreachable ? null : <span className="quiet">Downloading item names…</span>}
         {hasFilter ? <Button size="sm" variant="ghost" icon="filter" onClick={() => setChips([])}>Reset filters</Button> : null}
       </div>
@@ -448,11 +466,13 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
           sort={tileSort}
           direction={tileDirection}
           namesRevision={catalogueRevision}
+          prices={prices}
           header={selectAll}
         />
       ) : (
         <PagedRows
           infinite
+          noun="items"
           header={selectAll}
           load={load}
           rowKey={r => `${r.accountId}:${r.matchKey}`}
@@ -480,23 +500,22 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
                 onToggle={() => setExpanded(open ? null : group)}
                 meta={<>
                   <span className="inline"><Avatar name={nameOf(group.accountId)} size={14} photo={photoOf(group.accountId)} />{nameOf(group.accountId)}</span>
-                  <span className="sep">·</span>
-                  <span>{group.quantity.toLocaleString()} total</span>
                   {group.main ? <><span className="sep">·</span><span>{group.main.toLocaleString()} in inventory</span></> : null}
-                  {group.storage ? <><span className="sep">·</span><span>{group.storage.toLocaleString()} stored</span></> : null}
+                  {group.storage ? <><span className="sep">·</span><span>{group.storage.toLocaleString()} in storage</span></> : null}
                   {group.listed ? <><span className="sep">·</span><span>{group.listed.toLocaleString()} listed</span></> : null}
+                  {wearsOf(group) ? <><span className="sep">·</span><span>{wearsOf(group)}</span></> : null}
                   {group.rarity ? <><span className="sep">·</span><span>{group.rarity.name}</span></> : null}
-                  {group.collection ? <><span className="sep">·</span><span>{group.collection.name}</span></> : null}
+                  {group.collection ? <><span className="sep">·</span><span>{group.collection.name.replace(/^The /, '')}</span></> : null}
                   {display ? <><span className="sep">·</span><span className="inline" title={DISPLAY_ONLY_CAPTION}><Icon name="lock" size={11} />{DISPLAY_ONLY_LABEL}</span></> : null}
                   {extensions.holdingBadges?.(group)}
                 </>}
                 counts={<>
-                  <span className="count-chip" title="Total quantity in this group"><Icon name="layers" size={11} />{group.quantity.toLocaleString()}</span>
                   {selectedQty > 0 ? <span className="count-chip" data-tone="accent" title="Selected in this group">{selectedQty.toLocaleString()} selected</span> : null}
+                  <GroupWorth group={group} prices={prices} />
                 </>}
                 actions={display ? undefined : madeBy === groupBy
-                  ? <Button size="sm" variant="subtle" icon="x" aria-label={`Unselect all ${groupName}`} onClick={(event) => { event.stopPropagation(); clearSelection(); }}>Unselect all</Button>
-                  : <Button size="sm" variant="subtle" icon="list-checks" disabled={selecting} aria-label={`Select all ${groupName}`} onClick={(event) => { event.stopPropagation(); void selectFiltered(groupBy, { matchKeys: [group.matchKey] }); }}>Select all</Button>}
+                  ? <Button size="sm" variant="subtle" icon="x" aria-label={`Unselect all ${groupName}`} title="Unselect" onClick={(event) => { event.stopPropagation(); clearSelection(); }}>Unselect</Button>
+                  : <Button size="sm" variant="subtle" icon="list-checks" disabled={selecting} aria-label={`Select all ${groupName}`} title={group.quantity === 1 ? 'Select it' : `Select all ${group.quantity.toLocaleString()}`} onClick={(event) => { event.stopPropagation(); void selectFiltered(groupBy, { matchKeys: [group.matchKey] }); }}>{group.quantity === 1 ? 'Select' : 'Select all'}</Button>}
               >
                 <GroupItems
                   key={`${group.accountId}:${group.matchKey}`}
@@ -508,6 +527,7 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
                   onSubject={setSubject}
                   onDetail={openDetail}
                   units={units}
+                  prices={prices}
                 />
               </GroupBlock>
             );
@@ -544,13 +564,34 @@ export function InventoryView({ accountIds, accounts = [], selection, onSelectio
   </Panel>;
 }
 
+/** What a group's copies are worth together, and what one is worth where they are all alike. */
+function GroupWorth({ group, prices }: { group: NamedGroup; prices: HeldPrices | null }): React.JSX.Element | null {
+  const held = prices?.groups[`${group.accountId}:${group.matchKey}`];
+  if (!prices || isStorageUnit(group) || isDisplayOnly(group)) return null;
+  if (!held || held.priced === 0) return <span className="group-worth"><span className="group-worth-none">no price</span></span>;
+  const missing = held.quantity - held.priced;
+  return (
+    <span className="group-worth num" title={missing > 0 ? `${missing.toLocaleString()} of these have no price and are not counted.` : undefined}>
+      <span>{missing > 0 ? 'over ' : ''}{formatAmount(held.cents, prices.base)}</span>
+      {held.quantity > 1 ? <span className="group-worth-each">{held.wears === 1 ? `${formatAmount(Math.round(held.cents / held.priced), prices.base)} each` : `${plural(held.quantity, 'item')}`}</span> : null}
+    </span>
+  );
+}
+
+/** "Factory New to Well-Worn", for a group whose copies are not all one wear; nothing for one that is, whose name says it. */
+function wearsOf(group: NamedGroup): string | null {
+  if (group.minWear === null || group.maxWear === null) return null;
+  const best = wearTier(group.minWear)?.label; const worst = wearTier(group.maxWear)?.label;
+  return best && worst && best !== worst ? `${best} to ${worst}` : null;
+}
+
 /**
  * The handles behind one group.
  *
  * Filtered by `matchKey`, which is the same predicate the engine indexes on — expanding a group is
  * an indexed lookup, not a scan, however large the account.
  */
-function GroupItems({ group, filter, selection, onSelection, subject, onSubject, onDetail, units }: {
+function GroupItems({ group, filter, selection, onSelection, subject, onSubject, onDetail, units, prices }: {
   group: NamedGroup;
   filter: Record<string, unknown>;
   selection: InventorySelection;
@@ -560,6 +601,7 @@ function GroupItems({ group, filter, selection, onSelection, subject, onSubject,
   onDetail: (row: NamedItem) => void;
   /** So each storage unit in the group is called by its own name. */
   units: readonly StoragePageRow[];
+  prices: HeldPrices | null;
 }): React.JSX.Element {
   const scopeKey = `${group.accountId}:${group.matchKey}:${JSON.stringify(filter)}`;
   const load = useCallback(async (cursor?: string) => await window.trading.invoke({
@@ -598,6 +640,7 @@ function GroupItems({ group, filter, selection, onSelection, subject, onSubject,
           {locked ? <span className="caption" data-tone="warn"><Icon name="lock" size={11} /> trade locked</span> : null}
         </span>
       </button>
+      <span className="row-price num">{priceOfRow(row, prices)}</span>
       <IconButton icon="eye" size="sm" label={`Show details for ${name}`} onClick={() => onDetail(row)} />
     </div>;
   }} />;

@@ -148,7 +148,7 @@ export function ValuePanel({ state, holdings }: { state: ValuationState; holding
                 icon="activity"
                 testId="portfolio-unpriced"
                 tip={valuation.units.unpriced > 0
-                  ? `${plural(valuation.units.unpriced, 'unit')} unpriced; never counted as zero.`
+                  ? `${plural(valuation.units.unpriced, 'unit')} without a price, and never counted as zero.`
                   : 'Every unit has a price.'}
                 value={`${valuation.kinds.priced.toLocaleString()} of ${valuation.kinds.total.toLocaleString()} kinds`}
                 lines={reasons}

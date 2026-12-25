@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { WORKSHOP_SURFACE } from '../../shared/workshop.js';
 import type {
-  AlertDraft, CompareAnswer, ContractInput, ContractResult, ContractSkin, CratesAnswer, FoundContract, HeldSkin, MarketAnswer, MarketQuery, PriceAlert,
+  AlertDraft, CompareAnswer, ContractInput, ContractResult, ContractSkin, CrateContentsAnswer, CratePick, CratesAnswer, HeldPrices, FoundContract, HeldSkin, MarketAnswer, MarketQuery, PriceAlert,
   ProfitAnswer, RuleDraft, RulePlan, RuleRun, SavedContract, StorageRule, WorkshopCommand
 } from '../../shared/workshop.js';
 
@@ -11,6 +11,9 @@ const scope = (ids: readonly string[]): string[] => [...ids];
 /** Every question the added pages ask main, in one place, each with its answer's shape. */
 export const workshop = {
   crates: (accountIds: readonly string[]) => ask<CratesAnswer>({ type: 'crates.read', accountIds: scope(accountIds) }),
+  crateContents: (accountId: string, casketId: string) => ask<CrateContentsAnswer>({ type: 'crates.contents', accountId, casketId }),
+  takeOut: (accountId: string, casketId: string, picks: readonly CratePick[]) => ask<{ quantity: number }>({ type: 'crates.takeOut', accountId, casketId, picks: [...picks] }),
+  heldPrices: (accountIds: readonly string[], filter?: Record<string, unknown>) => ask<HeldPrices>({ type: 'prices.held', accountIds: scope(accountIds), ...(filter ? { filter } : {}) }),
   rules: () => ask<StorageRule[]>({ type: 'rules.list' }),
   saveRule: (rule: RuleDraft) => ask<StorageRule>({ type: 'rules.save', rule }),
   deleteRule: (id: string) => ask<StorageRule[]>({ type: 'rules.delete', id }),

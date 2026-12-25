@@ -12,6 +12,8 @@ import { unitName, unitOfItem } from './storage-unit.js';
 import { DISPLAY_ONLY_CAPTION, isDisplayOnly } from './display-only.js';
 import { isSelected, pressTile, selectionKey, type InventorySelection } from './selection.js';
 import { extensions } from '../../lib/extensions.js';
+import type { HeldPrices } from '../../../shared/workshop.js';
+import { priceOfRow } from './row-price.js';
 
 /** An inventory row after the host has attached what the catalogue knows. */
 export type NamedItem = InventoryPageRow & {
@@ -44,7 +46,7 @@ export type NamedItem = InventoryPageRow & {
  * The tile itself is `ItemTile`, which Listings draws too. What is here is what only inventory
  * has: the selection model, the locks, and where the item is.
  */
-export function InventoryTiles({ accountIds, accounts, filter, selection, onSelection, subject, onSubject, onDetail, units, busyKeys, multiAccount, sort, direction, namesRevision, header }: {
+export function InventoryTiles({ accountIds, accounts, filter, selection, onSelection, subject, onSubject, onDetail, units, busyKeys, multiAccount, sort, direction, namesRevision, prices, header }: {
   accountIds: readonly string[];
   accounts: ReadonlyArray<{ id: string; name: string; avatarRef?: string | null }>;
   filter: Record<string, unknown>;
@@ -65,6 +67,7 @@ export function InventoryTiles({ accountIds, accounts, filter, selection, onSele
   direction: 'asc' | 'desc';
   /** The catalogue revision. A name order is only as current as the names it was worked out from. */
   namesRevision: string | null;
+  prices: HeldPrices | null;
   /** Shown on the right of the count strip above the grid. */
   header?: React.ReactNode | undefined;
 }): React.JSX.Element {
@@ -109,6 +112,7 @@ export function InventoryTiles({ accountIds, accounts, filter, selection, onSele
   }
 
   return <PagedGrid<NamedItem>
+    noun="items"
     load={load}
     onRows={setLoaded}
     header={header}
@@ -150,7 +154,7 @@ export function InventoryTiles({ accountIds, accounts, filter, selection, onSele
             {multiAccount ? <TileAccountBadge name={nameOf(row.accountId)} photo={photoOf(row.accountId)} /> : null}
             {extensions.holdingBadges?.(row)}
           </>}
-          sub={unit ? <span>{row.name}</span> : <TileWear paintWear={row.paintWear} />}
+          sub={unit ? <span>{row.name}</span> : <><TileWear paintWear={row.paintWear} /><span className="tile-worth num">{priceOfRow(row, prices)}</span></>}
         />
       );
     }}

@@ -85,7 +85,9 @@ export type PricedEntry<E extends StagedEntry> = { entry: E; venue: Venue; cents
  * `listing-actions.ts`.
  */
 export type WorkspaceIntent<E extends StagedEntry> = {
-  /** "List", "Reprice": the button on a row, and the start of the footer's. */
+  /** What the panel is for, at its head: "List for sale", "Change prices". */
+  title: string;
+  /** "List", "Change price": the button on a row. */
   verb: string;
   /** What a row is: "item", "listing". */
   noun: string;
@@ -245,7 +247,8 @@ export function reduce<E extends StagedEntry>(state: WorkspaceState<E>, action: 
         ? state.rows.map((row) => (row.state === 'handed' || !again.has(row.key) ? row : restage(row, again.get(row.key)!)))
         : state.rows;
       // An emptied workspace starts its bulk controls over; one with rows keeps them.
-      const bulk = state.rows.length === 0 ? BULK_EMPTY : state.bulk;
+      // Several things to price at once start on the controls that price them all at once.
+      const bulk = state.rows.length === 0 ? { ...BULK_EMPTY, open: fresh.length > 1 } : state.bulk;
       return { rows: fresh.length === 0 ? rows : [...rows, ...fresh.map(seed)], open: true, bulk };
     }
     case 'drop':

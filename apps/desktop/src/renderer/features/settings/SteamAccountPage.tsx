@@ -52,7 +52,7 @@ const SESSION_INFO = (
         <div className="panel-info-title"><Icon name="globe" size={13} />Steam</div>
         <ul>
           <li>Your Community Market listings, sales history and buy orders</li>
-          <li>Listing and delisting items, placing and cancelling buy orders</li>
+          <li>Listing items and taking them down, placing and cancelling buy orders</li>
           <li>Your Steam Wallet balance</li>
           <li>Sending, accepting and tracking trade offers</li>
         </ul>

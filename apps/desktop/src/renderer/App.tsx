@@ -114,7 +114,6 @@ function extensionEntryOf(ext: ExtensionSection): SectionEntry {
   return { id: 'extension', label: ext.label, icon: ext.icon, perAccount: ext.perAccount ?? false, group: extensions.group ?? EXTENSIONS_GROUP, blurb: ext.blurb };
 }
 const SIDEBAR_KEY = 'cratekeep.sidebar';
-const SIDEBAR_PIN_KEY = 'cratekeep.sidebar.pinned';
 
 const NO_CONNECTING: ReadonlySet<string> = new Set<string>();
 
@@ -224,12 +223,8 @@ export function App(): React.JSX.Element {
   const reprice = useListingWorkspace(REPRICE_INTENT);
   /** A listing the Listings page is to open on, until it has: the item inspector's *Go to listing*. */
   const [listingFocus, setListingFocus] = useState<NamedListing | null>(null);
-  const [sidebarPinned, setSidebarPinned] = useState(
-    () => typeof localStorage !== 'undefined' && localStorage.getItem(SIDEBAR_PIN_KEY) === '1'
-  );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (typeof localStorage === 'undefined') return false;
-    if (localStorage.getItem(SIDEBAR_PIN_KEY) === '1') return false;
     return localStorage.getItem(SIDEBAR_KEY) === 'collapsed';
   });
 
@@ -666,19 +661,12 @@ export function App(): React.JSX.Element {
   /** Which marketplaces each account has set up, for the pages whose venue control offers a plus. */
   const marketplaces = useMemo(() => setUpByAccount(accountIds, { csfloat: venues }), [accountIds, venues]);
 
-  const expandSidebar = (): void => {
-    setSidebarCollapsed(false);
-    localStorage.setItem(SIDEBAR_KEY, 'expanded');
+  /** The sidebar is as wide as it was left. Nothing but this makes it narrow or wide. */
+  const shrinkSidebar = (next: boolean): void => {
+    setSidebarCollapsed(next);
+    localStorage.setItem(SIDEBAR_KEY, next ? 'collapsed' : 'expanded');
   };
-
-  const pinSidebar = (next: boolean): void => {
-    setSidebarPinned(next);
-    localStorage.setItem(SIDEBAR_PIN_KEY, next ? '1' : '0');
-    if (next) {
-      setSidebarCollapsed(false);
-      localStorage.setItem(SIDEBAR_KEY, 'expanded');
-    }
-  };
+  const expandSidebar = (): void => shrinkSidebar(false);
 
   const navItem = (entry: SectionEntry): React.JSX.Element => {
     const owed = waiting[entry.id];
@@ -704,6 +692,16 @@ export function App(): React.JSX.Element {
     );
   };
 
+  // The price panels belong to the page they were filled from, so leaving it puts them away. They keep
+  // what is in them, and the button in the account strip brings them back. Looking up an item from a
+  // row of one is not leaving.
+  const keepPanels = useRef(false);
+  useEffect(() => {
+    if (keepPanels.current) { keepPanels.current = false; return; }
+    listing.dispatch({ type: 'fold' });
+    reprice.dispatch({ type: 'fold' });
+  }, [section]);
+
   /** Opens one market name on the Items page, remembering the page it came from for Back. */
   const openItem = (name: string, from: Section): void => {
     // A visit from another page is that page's: its Back is the only one, so no grid waits behind it.
@@ -721,8 +719,9 @@ export function App(): React.JSX.Element {
   };
   /** From a listing workspace row, which is over whatever page is open: on Items already, only the name changes. */
   const openItemFromWorkspace = (name: string): void => {
-    if (section === 'items') setItemView((view) => ({ ...view, name }));
-    else openItem(name, section);
+    if (section === 'items') { setItemView((view) => ({ ...view, name })); return; }
+    keepPanels.current = true;
+    openItem(name, section);
   };
 
   // Back is offered only to an item opened from another page; from the sidebar there is nowhere to
@@ -802,7 +801,7 @@ export function App(): React.JSX.Element {
     <WorkProvider accountIds={workScope}>
     <NotificationProvider onNavigate={navigate}>
     <PageHeaderSlotsProvider value={headerSlots}>
-    <div className="shell" data-sidebar-collapsed={sidebarCollapsed ? 'true' : undefined} data-sidebar-pinned={sidebarPinned ? 'true' : undefined}>
+    <div className="shell" data-sidebar-collapsed={sidebarCollapsed ? 'true' : undefined}>
       <CommandPalette pages={paletteActions} demo={demo} onOpenItem={(name) => openItemFromWorkspace(name)} />
       <NotificationStack />
       <div className="sidebar-slot">
@@ -812,7 +811,7 @@ export function App(): React.JSX.Element {
             className="brand"
             role={sidebarCollapsed ? 'button' : undefined}
             tabIndex={sidebarCollapsed ? 0 : undefined}
-            title={sidebarCollapsed ? 'Expand navigation' : undefined}
+            title={sidebarCollapsed ? 'Widen the sidebar' : undefined}
             onClick={sidebarCollapsed ? expandSidebar : undefined}
             onKeyDown={sidebarCollapsed ? (event) => {
               if (event.key === 'Enter' || event.key === ' ') {
@@ -826,15 +825,8 @@ export function App(): React.JSX.Element {
               <div className="brand-mark">Crate<span>keep</span></div>
             </div>
           </div>
-          <button
-            type="button"
-            className="sidebar-pin"
-            aria-pressed={sidebarPinned}
-            aria-label={sidebarPinned ? 'Unpin navigation' : 'Pin navigation'}
-            title={sidebarPinned ? 'Unpin navigation' : 'Pin navigation'}
-            onClick={() => pinSidebar(!sidebarPinned)}
-          >
-            <Icon name={sidebarPinned ? 'pin-filled' : 'pin'} size={15} />
+          <button type="button" className="sidebar-pin" aria-label="Shrink the sidebar" title="Shrink the sidebar" onClick={() => shrinkSidebar(true)}>
+            <Icon name="chevron-left" size={15} />
           </button>
         </div>
         {GROUPS.map((group) => {
@@ -965,8 +957,8 @@ export function App(): React.JSX.Element {
           className="sidebar-toggle"
           aria-expanded={false}
           aria-controls="app-nav"
-          aria-label="Expand navigation"
-          title="Expand navigation"
+          aria-label="Widen the sidebar"
+          title="Widen the sidebar"
           onClick={expandSidebar}
         >
           <Icon name="chevron-right" size={14} />
@@ -976,11 +968,6 @@ export function App(): React.JSX.Element {
 
       <main
         className="main"
-        onPointerDown={() => {
-          if (sidebarPinned || sidebarCollapsed) return;
-          setSidebarCollapsed(true);
-          localStorage.setItem(SIDEBAR_KEY, 'collapsed');
-        }}
       >
         <AccountBar
           accounts={accounts}
@@ -1029,7 +1016,7 @@ export function App(): React.JSX.Element {
                 <h1>{current.label}</h1>
                 <span className="topbar-badge" ref={setBadgeSlot} />
                 {hold ? <Caption icon="pause" tone="warn">Not refreshing: {describeHold(hold)}</Caption> : null}
-                {selectedCount > 0 ? <Caption icon="list-checks" tone="accent">{selectedCount.toLocaleString()} selected</Caption> : null}
+                {section === 'inventory' && selectedCount > 0 ? <Caption icon="list-checks" tone="accent">{selectedCount.toLocaleString()} selected</Caption> : null}
               </div>
             </div>
           </div>
@@ -1203,8 +1190,6 @@ export function App(): React.JSX.Element {
                 onConnect={(accountId) => void run(`Connecting ${accounts.find((row) => row.accountId === accountId)?.accountName ?? accountId}`, () => attempt(accountId))}
                 onSignIn={(account) => setSigningIn({ kind: 'account', account })}
                 onSignOut={(accountId) => void run('Signing out', () => signOut(accountId))}
-                sidebarPinned={sidebarPinned}
-                onSidebarPinned={pinSidebar}
               />
             ) : null}
 
