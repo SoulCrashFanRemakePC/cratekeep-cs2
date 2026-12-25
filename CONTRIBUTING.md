@@ -33,7 +33,7 @@ Some comments cite `cslytics-app-docs`, the private notes of the project this gr
 ## Releasing
 
 1. Put the new version in `package.json` and `apps/desktop/package.json`, and what changed at the top of `CHANGELOG.md`.
-2. Commit, then `git tag v1.2.3 && git push origin main v1.2.3`. The release workflow tests, builds and publishes it.
+2. Push that to `main`, then press *Run workflow* on the [Release](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/actions/workflows/release.yml) page. It tests, builds, tags and publishes that version.
 
 The website is `docs/`, served as it is. Its pictures are taken from `pnpm demo`.
 

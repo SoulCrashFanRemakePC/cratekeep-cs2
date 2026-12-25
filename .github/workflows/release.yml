@@ -1,26 +1,36 @@
 name: Release
 
-# A tag like v1.0.2 builds the packages from the tagged source and attaches them to a release, with their checksums.
+# Builds the packages from this source and publishes them, with their checksums, as the version in package.json.
+# Start it with "Run workflow" on the Actions page, or by pushing a tag such as v1.0.2.
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 
 permissions:
   contents: write
 
+concurrency: release
+
 jobs:
-  packages:
+  release:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
+      - name: Which version, and is it new?
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then echo "::error::The tag is $GITHUB_REF_NAME and package.json says $version"; exit 1; fi
+          if gh release view "v$version" >/dev/null 2>&1; then echo "::error::$version is already released. Put a new version in package.json first"; exit 1; fi
       - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: pnpm
-      - name: The tag has to be the version
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
       - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
@@ -29,10 +39,12 @@ jobs:
       - name: Checksums and notes
         working-directory: apps/desktop/dist
         run: |
-          sha256sum cratekeep-*.AppImage cratekeep-*.pacman cratekeep-*.deb cratekeep-*.tar.gz > SHA256SUMS.txt
-          awk -v want="## ${GITHUB_REF_NAME#v}" '$0==want{on=1;next} /^## /{on=0} on' ../../../CHANGELOG.md > notes.md
-      - name: Release
+          sha256sum cratekeep-x86_64.AppImage cratekeep-x64.pacman cratekeep-amd64.deb cratekeep-x64.tar.gz | tee SHA256SUMS.txt
+          awk -v want="## $VERSION" '$0==want{on=1;next} /^## /{on=0} on' "$GITHUB_WORKSPACE/CHANGELOG.md" > notes.md
+          test -s notes.md
+          cat "$GITHUB_WORKSPACE/.github/release-notes-footer.md" >> notes.md
+      - name: Publish
         working-directory: apps/desktop/dist
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" cratekeep-*.AppImage cratekeep-*.pacman cratekeep-*.deb cratekeep-*.tar.gz SHA256SUMS.txt --title "Cratekeep ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        run: |
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Cratekeep $VERSION" --notes-file notes.md \
+            cratekeep-x86_64.AppImage cratekeep-x64.pacman cratekeep-amd64.deb cratekeep-x64.tar.gz SHA256SUMS.txt

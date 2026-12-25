@@ -23,3 +23,27 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  # What a release would hold, built on every change to main, so that a release never fails at the last step.
+  packages:
+    if: github.event_name == 'push'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package
+      - name: All four are there
+        working-directory: apps/desktop/dist
+        run: sha256sum cratekeep-x86_64.AppImage cratekeep-x64.pacman cratekeep-amd64.deb cratekeep-x64.tar.gz
+      - name: The packaged app starts
+        run: |
+          (timeout 40 xvfb-run -a apps/desktop/dist/linux-unpacked/cratekeep --no-sandbox --demo --user-data-dir="$RUNNER_TEMP/demo" > "$RUNNER_TEMP/run.log" 2>&1 || true)
+          grep "Engine Runtime ready" "$RUNNER_TEMP/run.log" || { tail -40 "$RUNNER_TEMP/run.log"; exit 1; }
