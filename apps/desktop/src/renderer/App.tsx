@@ -49,6 +49,7 @@ import { CratesView } from './features/crates/CratesView.js';
 import { MarketView } from './features/market/MarketView.js';
 import { TradeUpsView } from './features/tradeups/TradeUpsView.js';
 import { ProfitView } from './features/profit/ProfitView.js';
+import { Welcome } from './features/accounts/Welcome.js';
 import { CommandPalette, type PaletteAction } from './components/CommandPalette.js';
 import { useTradesWaiting } from './features/trades/use-trades-waiting.js';
 import { HostPageView } from './features/host/HostPageView.js';
@@ -1062,11 +1063,7 @@ export function App(): React.JSX.Element {
                     hint="Accounts are added on the host, not here."
                   />
                 ) : (
-                  <Empty
-                    icon="user-plus"
-                    title="Welcome to Cratekeep"
-                    action={<Button variant="primary" icon="plus" size="lg" onClick={() => setSigningIn({ kind: 'new' })}>Add your first account</Button>}
-                  />
+                  <Welcome onSignIn={() => setSigningIn({ kind: 'new' })} onBrowse={() => setSection('market')} />
                 )}
               </Panel>
             ) : null}
@@ -1091,7 +1088,7 @@ export function App(): React.JSX.Element {
             {/* Gated on `loaded` for the same reason the account list is: before the runtime has
                 answered, "no accounts yet" is a guess, and it is the one guess that reads as a
                 lost database. */}
-            {section === 'items' && accountIds.length > 0 ? (
+            {section === 'items' && loaded ? (
               <ItemsView
                 name={itemView.name}
                 chips={itemView.chips}
@@ -1105,16 +1102,13 @@ export function App(): React.JSX.Element {
                 onAddVenue={addVenue}
               />
             ) : null}
-            {(section === 'crates' || section === 'tradeups' || section === 'profit') && loaded && accountIds.length === 0 ? (
+            {(section === 'crates' || section === 'profit') && loaded && accountIds.length === 0 ? (
               <Panel><Empty icon="user-plus" title="No accounts yet" hint="Add a Steam account and this page fills itself in." action={addAccount} /></Panel>
             ) : null}
             {section === 'crates' && accountIds.length > 0 ? <CratesView accountIds={scope ? [scope] : accountIds} accounts={accountNames} onOpenItem={(name) => openItem(name, 'crates')} /> : null}
             {section === 'market' && loaded ? <MarketView accountIds={scope ? [scope] : accountIds} onOpenItem={(name) => openItem(name, 'market')} /> : null}
-            {section === 'tradeups' && accountIds.length > 0 ? <TradeUpsView accountIds={scope ? [scope] : accountIds} accounts={accountNames} onOpenItem={(name) => openItem(name, 'tradeups')} /> : null}
+            {section === 'tradeups' && loaded ? <TradeUpsView accountIds={scope ? [scope] : accountIds} accounts={accountNames} onOpenItem={(name) => openItem(name, 'tradeups')} /> : null}
             {section === 'profit' && accountIds.length > 0 ? <ProfitView accountIds={scope ? [scope] : accountIds} onOpenItem={(name) => openItem(name, 'profit')} /> : null}
-            {section === 'items' && loaded && accountIds.length === 0 ? (
-              <Panel><Empty icon="trending-up" title="No accounts yet" action={addAccount} /></Panel>
-            ) : null}
             {section === 'portfolio' && loaded && accounts.length > 0 ? (
               <PortfolioPage
                 accountIds={scope ? [scope] : accountIds}

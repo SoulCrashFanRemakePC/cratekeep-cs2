@@ -1,21 +1,19 @@
 # Security
 
-CSlytics holds Steam sign-in tokens and, if you add one, a CSFloat API key. A flaw that could leak
-them, act on an account without the owner asking, or let anyone but the publisher ship an update is
-the most serious kind of bug this project can have.
+Cratekeep holds Steam sign-in tokens and, if you add one, a CSFloat API key. A flaw that could leak
+them, or act on an account without its owner asking, is the most serious kind of bug it can have.
 
-## Reporting a vulnerability
+Report one privately to whoever gave you this copy, not in a public issue. Say which version, what an
+attacker needs (a place on the network, a file on the machine, a crafted item or listing) and what they get.
 
-Report it privately through this repository's **Security › Report a vulnerability** form. Please do
-not open a public issue for it.
+What the app relies on:
 
-Include the version, what an attacker needs (a network position, a file on the machine, a crafted
-item or listing), and what they get. You will get a reply, and a fix will be released with credit to
-you unless you would rather not be named.
+- Sign-ins are encrypted by KWallet or GNOME Keyring through Electron's `safeStorage`. With neither
+  running they are encrypted with AES-256-GCM under a random key in the profile, readable by the user
+  alone, and Settings says so.
+- The window has no network access: its content policy allows only its own files, and every request is made
+  by the main process to a fixed list of hosts.
+- The packaged program cannot be run as Node, ignores `NODE_OPTIONS`, and refuses a debugger on the command line.
+- Nothing downloads or runs code. There is no updater.
 
-## Official builds
-
-The only official builds are the ones on this repository's Releases page and on
-`downloads.cslytics.com`. Each is signed by the publisher `Liam Cunneen`, and each release lists the
-SHA-256 of every file. A build from anywhere else, or one asking you for a Steam Guard secret or a
-`.maFile`, is not CSlytics.
+A copy that asks for a Steam Guard secret or a `.maFile` is not Cratekeep.

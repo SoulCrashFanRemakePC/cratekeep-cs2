@@ -25,7 +25,7 @@ export function TradeUpsView({ accountIds, accounts, onOpenItem }: {
 }): React.JSX.Element {
   const [slots, setSlots] = useState<Slot[]>(draft.slots);
   const [fee, setFee] = useState(draft.fee);
-  const [source, setSource] = useState<Source>('held');
+  const [source, setSource] = useState<Source>(accountIds.length === 0 ? 'any' : 'held');
   const [search, setSearch] = useState('');
   const [tier, setTier] = useState<number | null>(null);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -34,10 +34,10 @@ export function TradeUpsView({ accountIds, accounts, onOpenItem }: {
   const feePercent = Math.min(50, Math.max(0, Number(fee.replace(',', '.')) || 0));
   const key = accountIds.join('\0');
 
-  const held = useRead(`held:${key}`, () => workshop.heldSkins(accountIds), [...INVENTORY_SURFACES, 'market']);
+  const held = useRead(`held:${key}`, () => (accountIds.length === 0 ? Promise.resolve([]) : workshop.heldSkins(accountIds)), [...INVENTORY_SURFACES, 'market']);
   const inputs = useMemo(() => slots.map((slot) => slot.input), [slots]);
   const result = useRead<ContractResult>(`contract:${JSON.stringify(inputs)}:${feePercent}`, () => workshop.evaluate(inputs, feePercent), ['market']);
-  const found = useRead<FoundContract[]>(`found:${source === 'found' ? key : 'no'}:${tier ?? 'any'}:${feePercent}`, () => (source === 'found' ? workshop.findContracts(accountIds, feePercent, tier) : Promise.resolve([])), []);
+  const found = useRead<FoundContract[]>(`found:${source === 'found' ? key : 'no'}:${tier ?? 'any'}:${feePercent}`, () => (source === 'found' && accountIds.length > 0 ? workshop.findContracts(accountIds, feePercent, tier) : Promise.resolve([])), []);
   const saved = useRead<SavedContract[]>('saved', () => workshop.savedContracts());
 
   // A skin that moves between a crate and the inventory stays on the contract; where it is follows it.
@@ -195,8 +195,8 @@ function Verdict({ result, fee, onFee }: { result: ContractResult | null; fee: s
       <dl>
         <div><dt>Costs</dt><dd className="num">{result && result.inputs.length > 0 ? formatUsd(result.costCents) : '—'}</dd></div>
         <div><dt>Returns on average</dt><dd className="num">{ready ? formatUsd(result.expectedCents) : '—'}</dd></div>
-        <div><dt>Profit on average</dt><dd className="num" data-sign={tone(result?.profitCents)}>{ready ? signed(result.profitCents) : '—'}</dd></div>
-        <div><dt>Chance to gain</dt><dd className="num">{ready ? `${Math.round((result.winChance ?? 0) * 100)}%` : '—'}</dd></div>
+        <div><dt>Profit on average</dt><dd className="num" data-sign={tone(result?.profitCents)}>{signed(result?.profitCents ?? null)}</dd></div>
+        <div><dt>Chance to gain</dt><dd className="num">{result?.winChance != null ? `${Math.round(result.winChance * 100)}%` : '—'}</dd></div>
       </dl>
       <label className="ck-fee">Selling fee <input className="input input-sm num" inputMode="decimal" value={fee} onChange={(event) => onFee(event.target.value)} aria-label="Selling fee as a percentage" />%</label>
       {result?.problem ? <p className="ck-quiet" role="status">{result.problem}</p> : null}
@@ -221,7 +221,7 @@ function Outcomes({ result, loading, onOpen }: { result: ContractResult | null; 
             </span>
             <span className="num">{(outcome.chance * 100).toFixed(outcome.chance < 0.1 ? 1 : 0)}%</span>
             <span className="num ck-outcome-price">{formatUsd(outcome.priceCents)}</span>
-            <span className="num ck-outcome-gain" data-sign={tone(outcome.profitCents)}>{signed(outcome.profitCents)}</span>
+            <span className="num ck-outcome-gain" data-sign={tone(outcome.profitCents)}>{outcome.profitCents === null ? '' : signed(outcome.profitCents)}</span>
           </button>
         </li>
       ))}

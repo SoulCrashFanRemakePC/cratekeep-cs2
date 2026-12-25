@@ -88,24 +88,28 @@ export function evaluateContract(inputs: readonly MathInput[], rules: ContractRu
 
   const averageWear = inputs.reduce((sum, input) => sum + wearWithin(input.float, input.minFloat, input.maxFloat), 0) / inputs.length;
   const kept = 1 - feePercent / 100;
+  // What it gains is only a figure once everything that goes in has been paid for: three skins of ten cost
+  // little beside what ten would return.
+  const whole = inputs.length === size;
   const outcomes: ContractOutcome[] = [...chances.values()].map(({ skin, chance }) => {
     const float = outputFloat(averageWear, skin.minFloat, skin.maxFloat);
     const { marketHashName, priceCents } = rules.priceAt(skin, float);
-    return { ...skin, float, marketHashName, priceCents, chance, profitCents: priceCents === null ? null : Math.round(priceCents * kept) - costCents };
+    return { ...skin, float, marketHashName, priceCents, chance, profitCents: priceCents === null || !whole ? null : Math.round(priceCents * kept) - costCents };
   }).sort((left, right) => right.chance - left.chance || (right.priceCents ?? 0) - (left.priceCents ?? 0) || left.name.localeCompare(right.name));
 
   const problem = inputs.length < size ? `Add ${size - inputs.length} more ${size - inputs.length === 1 ? 'skin' : 'skins'} to finish this contract.` : null;
-  const priced = outcomes.filter((outcome): outcome is ContractOutcome & { priceCents: number; profitCents: number } => outcome.priceCents !== null);
+  const priced = outcomes.filter((outcome): outcome is ContractOutcome & { priceCents: number } => outcome.priceCents !== null);
   const pricedChance = priced.reduce((sum, outcome) => sum + outcome.chance, 0);
   // Under nine tenths priced, an average is of the outcomes somebody happens to be selling and not of the contract.
   if (priced.length === 0 || pricedChance < 0.9) {
     return { ...shell, problem, outcomes, averageWear, expectedCents: null, profitCents: null, winChance: null, best: null, worst: null, estimated: tier === COVERT_TIER };
   }
   const expectedCents = Math.round(priced.reduce((sum, outcome) => sum + outcome.chance * outcome.priceCents * kept, 0) / pricedChance);
-  const byProfit = [...priced].sort((left, right) => right.profitCents - left.profitCents);
+  if (!whole) return { ...shell, problem, outcomes, averageWear, expectedCents, profitCents: null, winChance: null, best: null, worst: null, estimated: tier === COVERT_TIER };
+  const byProfit = [...priced].sort((left, right) => right.priceCents - left.priceCents);
   return {
     ...shell, problem, outcomes, averageWear, expectedCents, profitCents: expectedCents - costCents,
-    winChance: priced.reduce((sum, outcome) => sum + (outcome.profitCents > 0 ? outcome.chance : 0), 0) / pricedChance,
+    winChance: priced.reduce((sum, outcome) => sum + ((outcome.profitCents ?? 0) > 0 ? outcome.chance : 0), 0) / pricedChance,
     best: byProfit[0]!, worst: byProfit[byProfit.length - 1]!, estimated: tier === COVERT_TIER
   };
 }

@@ -247,6 +247,8 @@ export const engineCommandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('catalogue.accessories'), family: z.enum(['sticker', 'patch', 'charm']), text: z.string().max(200), limit: z.number().int().min(1).max(25).optional() }).strict(),
   // This build and the machine it runs on: version, runtime versions, where the profile is, how sign-ins are protected.
   z.object({ type: z.literal('app.info') }).strict(),
+  /** Opens the demo beside this window: made-up accounts, in a profile of their own. */
+  z.object({ type: z.literal('app.openDemo') }).strict(),
   // This desktop's preferences, answered by main from `settings.json`. A write carries a whole
   // section and gets back what was stored, which is what the window then shows.
   z.object({ type: z.literal('settings.read') }).strict(),
@@ -273,7 +275,7 @@ export const engineCommandSchema = z.discriminatedUnion('type', [
   // What the accounts were worth over a range, by the hour for seven days and by the day beyond
   // (valuation history plan D11): main's own record in `market.sqlite`, answered as the series.
   z.object({ type: z.literal('portfolio.history'), accountIds: z.array(z.string().min(1)).min(1).max(32), range: z.enum(['7d', '30d', '90d', '1y', 'all']) }).strict(),
-  z.object({ type: z.literal('item.page'), name: z.string().min(1).max(200), accountIds: z.array(z.string().min(1)).min(1).max(32) }).strict(),
+  z.object({ type: z.literal('item.page'), name: z.string().min(1).max(200), accountIds: z.array(z.string().min(1)).max(32) }).strict(),
   z.object({ type: z.literal('item.watch'), name: z.string().min(1).max(200), accountId: z.string().min(1).optional() }).strict(),
   // The Items page: the series and the curve on their own, because either may wait on the network
   // and the book must not wait with them; and the market names one item is sold under.
@@ -282,7 +284,7 @@ export const engineCommandSchema = z.discriminatedUnion('type', [
   // The Items page with CSFloat chosen: its book (cheapest listings, plain buy orders) or its daily
   // sales, read with the named account's own key through the runtime, and kept by main for a while.
   z.object({ type: z.literal('item.csfloat'), name: z.string().min(1).max(200), accountId: z.string().min(1), part: z.enum(['book', 'sales']) }).strict(),
-  z.object({ type: z.literal('item.variants'), name: z.string().min(1).max(200), accountIds: z.array(z.string().min(1)).min(1).max(32) }).strict(),
+  z.object({ type: z.literal('item.variants'), name: z.string().min(1).max(200), accountIds: z.array(z.string().min(1)).max(32) }).strict(),
   // Which engine this desktop drives (remote engine host plan). Answered by main: the connection is a
   // setting, the token goes to the vault and is never answered back, and `connect` or `disconnect`
   // swaps the engine side under the window, which then reloads. An empty token on `connect` reuses

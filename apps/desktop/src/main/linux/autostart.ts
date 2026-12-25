@@ -20,7 +20,7 @@ function quoted(path: string): string {
 export function autostartEntry(executable: string): string {
   return [
     '[Desktop Entry]', 'Type=Application', `Name=${PRODUCT_NAME}`, 'Comment=Storage rules and price alerts in the background',
-    `Exec=${quoted(executable)} --hidden`, `Icon=${APP_ID}`, 'Terminal=false', 'X-GNOME-Autostart-enabled=true', ''
+    `Exec=${quoted(executable)} --hidden`, 'Icon=cratekeep', 'Terminal=false', 'X-GNOME-Autostart-enabled=true', ''
   ].join('\n');
 }
 

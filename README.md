@@ -1,117 +1,106 @@
-# CSlytics
+# Cratekeep
 
-A free, open-source Windows app for CS2 traders. Every Steam account you own in one window:
-inventory and storage units, Steam Market listings and buy orders, trades, the in-game store, and
-CSFloat listings, buy orders and deliveries.
+A free, open source desktop app for Counter-Strike 2 inventories on Linux. It keeps your storage
+units sorted by rule, shows every item's price on six marketplaces side by side, works out trade-ups,
+and tells you what your trading has actually made. It works with several Steam accounts at once, and
+everything it knows stays on your computer.
 
-**[Download for Windows](https://cslytics.com/download)** ·
-[Guides](https://cslytics.com/guides) ·
-[Releases](https://github.com/Xpar65/cslytics-desktop/releases) ·
-[Road map](https://cslytics.com/#roadmap) ·
-[Discord](https://discord.gg/cHFQakqDRF)
+![Crates: each storage unit drawn as its thousand places](docs/screenshots/crates.png)
 
-**It never asks for your Steam Guard secrets.** No `shared_secret`, no `identity_secret`, no
-`.maFile`. You sign in with a QR code from the Steam mobile app, or your password and a Steam Guard
-code, the same way you do on the Steam website. Trade and listing confirmations stay on your phone.
+## What it does
 
-## Why you can trust it with your accounts
+- **Crates.** Every storage unit on every account, drawn as its thousand places and coloured by what
+  is inside. Write rules such as "cases into Cases 01, then Cases 02" or "stickers under $2 into
+  Stickers, keeping one of each out". A rule shows what it would move before it moves anything, and can
+  run by itself when new items arrive.
+- **Market.** About 24,000 items with their price on Steam, Skinport, CSFloat, Market.CSGO, Waxpeer and
+  LIS-SKINS, the cheapest marked, with sales and the week's movement. Watch items and set price alerts.
+- **Trade-ups.** Lay out a contract from what you hold or might buy. It gives the odds, the float of each
+  outcome, the cost, the average return after fees and the chance to gain, under the rules in force since
+  October 2025. It also searches your skins for contracts that gain on average.
+- **Profit.** Purchases matched to sales, first in, first out, from Steam's market history and CSFloat,
+  with anything you bought elsewhere added by hand. By month, by item, and as a CSV file.
+- **Inventory, listings, buy orders, trades, the in-game store.** List, reprice, cancel, buy and transfer
+  in bulk on Steam and CSFloat. This is the engine Cratekeep takes from
+  [CSlytics](https://github.com/Xpar65/cslytics-desktop).
+- **On the desktop.** Tray icon, notifications, start at login, KWallet or GNOME Keyring for sign-ins, five
+  themes, and a search box for everything on Ctrl+K.
 
-This is the code the installer is built from. Read it, or ask someone you trust to read it.
+## Install
 
-- **Your logins stay on your machine.** Steam sign-in tokens, and a CSFloat API key if you add one,
-  are encrypted by Windows for your user account (`credentials.enc.json`, through Electron's
-  `safeStorage`). They are only ever sent to Steam and CSFloat.
-- **Your trading record stays on your machine.** Everything the app sees and everything you ask it
-  to do is kept in `%APPDATA%\CSlytics\trading.sqlite`.
-- **It talks to exactly these hosts:** Steam, its image servers and the CS2 Game Coordinator;
-  `csfloat.com`, for its public list of the items it trades (fetched at start-up with no key and no
-  account) and for your CSFloat account only once you connect it; `api.cslytics.com` for item
-  names, which receives item identifiers and nothing about you or your accounts; and
-  `downloads.cslytics.com` for updates. Requests to my servers say which version is asking and
-  nothing else.
-- **Every build is signed by me.** The publisher on the signing certificate is **Liam Cunneen**.
-  It's an individual certificate in my name, not a company's, so that's the name Windows shows. An
-  installed copy refuses any update that isn't signed by it.
+| System | File | How |
+| --- | --- | --- |
+| Arch, CachyOS, EndeavourOS, Manjaro | `cratekeep-1.0.0-x64.pacman` | `sudo pacman -U cratekeep-1.0.0-x64.pacman` |
+| Debian, Ubuntu, Mint | `cratekeep-1.0.0-amd64.deb` | `sudo apt install ./cratekeep-1.0.0-amd64.deb` |
+| Anything else | `cratekeep-1.0.0-x86_64.AppImage` | `chmod +x` it and open it |
 
-### Installing, and checking your download
+There is no automatic update. To update, install a newer file over the old one; your data stays.
 
-The installer is signed, but it's new, so Windows SmartScreen and Chrome may still warn that it's
-an "unrecognized app" until it builds up download history. The
-[download page](https://cslytics.com/download) shows what that warning looks like and how to get
-past it.
+**To look around without signing in**, run `cratekeep --demo`, or press *Try the demo* on the first page.
+The demo has made-up accounts and real prices, in a profile of its own.
 
-Every release lists the SHA-256 of each file. To check yours, in PowerShell:
+## Signing in
 
-```powershell
-Get-FileHash .\CSlytics-Setup-<version>.exe
-```
+Sign in by QR code from the Steam mobile app, or with your password and a Steam Guard code. Cratekeep
+never asks for a `shared_secret`, an `identity_secret` or a `.maFile`, and never stores your password.
+Trade and listing confirmations stay on your phone.
 
-The hash should match the release notes, and the file's *Digital Signatures* tab should name
-`Liam Cunneen`. The only official builds are the ones on cslytics.com and this repository's
-Releases.
+Storage units and the rest of the game's inventory are read over the same connection the game itself
+uses. While Cratekeep holds it, launching CS2 on that account takes it over, and Cratekeep waits.
 
-## How to do things with it
+Valve does not publish or support that connection, and does not endorse this app or any like it. Tools
+of this kind have been in common use for years, but whether to use one on your account is your decision.
 
-Each guide on [cslytics.com/guides](https://cslytics.com/guides) starts with what Steam or CSFloat
-lets you do on your own and the limits that apply, then shows the same job done in bulk here, with
-screenshots and short recordings.
+## Where your data is
 
-- [Sell multiple CS2 items at once on the Steam Market](https://cslytics.com/guides/sell-multiple-items-steam-market)
-- [Manage CS2 storage units in bulk](https://cslytics.com/guides/cs2-storage-units)
-- [List CS2 items on CSFloat in bulk](https://cslytics.com/guides/csfloat-bulk-listing)
-- [Manage multiple Steam accounts for CS2 trading](https://cslytics.com/guides/multiple-steam-accounts-cs2)
-- [Move CS2 items between your own Steam accounts](https://cslytics.com/guides/transfer-cs2-items-between-accounts)
-- [Search your CS2 inventory by float, wear, pattern and storage unit](https://cslytics.com/guides/search-cs2-inventory)
-- [See what a CS2 skin is worth at its exact float](https://cslytics.com/guides/cs2-skin-price-by-float)
+Everything is under `~/.config/Cratekeep`:
 
-## Ideas, bugs and the road map
+| File | What it holds |
+| --- | --- |
+| `credentials.enc.json` | Sign-ins, encrypted by your keyring. Without a keyring, by `vault.key` beside it, which protects a backup but not a computer someone else controls; Settings says which you have |
+| `trading.sqlite` | What Steam and CSFloat said, and everything you asked the app to do |
+| `library.sqlite` | Your rules, saved contracts, purchases, watched items and alerts |
+| `market.sqlite` | Prices. Safe to delete |
 
-What I'm working on next is on the [road map](https://cslytics.com/#roadmap). The best place for an
-idea is `#feature-requests` on the [Discord](https://discord.gg/cHFQakqDRF). Bugs can go in
-`#bugs-and-feedback` there, or in an issue here.
+There is no Cratekeep server, account, telemetry or crash reporting. The app contacts only:
+
+- Steam, its image servers and the CS2 Game Coordinator
+- the price lists of Skinport, CSFloat, Market.CSGO, Waxpeer and LIS-SKINS, whole and once an hour, which tells them
+  nothing about what you own
+- `csfloat.com` for your CSFloat account, if you connect one
+- `raw.githubusercontent.com` for the item list and some pictures
+- `open.er-api.com` for the day's exchange rates
+
+## What to know about the figures
+
+- Inventory value is the middle of Steam's lowest listing and highest buy order, unless you choose a
+  marketplace in Settings. The Steam column on the Market page comes from Waxpeer's list, which can run
+  some hours behind Steam.
+- Valve does not publish the odds within a case's knives and gloves. Trade-ups from Covert skins assume an
+  even chance of each, and say so.
+- A sale whose purchase is not on record counts as money received and not as profit.
+- Steam's market history is read a few pages at a time, so a long one takes a while to come in whole.
+- A trade-up is finished in the game. Cratekeep takes the skins out of storage for you and stops there,
+  because the contract cannot be undone.
 
 ## Build it yourself
 
-Windows, Node 22 and pnpm 10.
+Needs Node 22.13 or later and pnpm 10.
 
-```powershell
+```sh
 pnpm install
-pnpm dev               # run from source
-pnpm package:desktop   # an unsigned installer in apps\desktop\dist
+pnpm demo        # build and open the demo
+pnpm dev         # run with reload, against a development profile
+pnpm test        # the tests
+pnpm typecheck
+pnpm package     # AppImage, pacman, deb and tar.gz in apps/desktop/dist
 ```
 
-## What is here
+Packaging the pacman file needs `bsdtar` (`libarchive`). `pnpm catalogue` refreshes the item list that ships
+inside the app. [CONTRIBUTING.md](CONTRIBUTING.md) says how the code is laid out.
 
-| Path | Is |
-|---|---|
-| `apps/desktop` | the Electron app: main process, the window, updates and the release policy |
-| `packages/engine` | desired state, observation and convergence; the only writer of the trading record |
-| `packages/ports` | the contract vocabulary between the engine and the outside world |
-| `packages/runtime` | the command schema and the one dispatch table the desktop answers from, with the record opener and the single-writer lock |
-| `packages/adapters-steam` | Steam: sign-in, the Game Coordinator, inventory, market, trades |
-| `packages/adapters-csfloat` | CSFloat |
-| `packages/catalogue` | item names and images, outside the engine |
+## Licence and credits
 
-The engine never takes a reply as proof that something happened. A listing exists when a later
-read of the account shows it; a timeout means *unknown*, and the engine waits for the next complete
-read before it acts again.
-
-The tests aren't here. They replay recorded Steam and CSFloat traffic from my own accounts, which I
-can't publish, and run the engine against simulated versions of both that misbehave on purpose.
-They live in a private repository with my research notes. Comments in this code cite those files by
-path, so those paths won't resolve here.
-
-## Licence
-
-[GNU Affero General Public License v3.0](LICENSE). You can use, study, change and share this code.
-If you distribute a changed version, or run one as a service for other people, you have to publish
-its source under the same licence.
-
-The licence covers the code, not the name. "CSlytics" and its logo mark official builds, so a fork
-needs its own name and icon.
-
-## Contributing and security
-
-Pull requests aren't merged here, for the reason in [CONTRIBUTING.md](CONTRIBUTING.md). If you have
-an idea, `#feature-requests` on the [Discord](https://discord.gg/cHFQakqDRF) is the friendlier
-place for it. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+GNU Affero General Public License, version 3 only: see [LICENSE](LICENSE). Cratekeep is a modified version
+of CSlytics by Liam Cunneen, whose engine does the hard part; [NOTICE](NOTICE) lists what changed and what
+else it is built on. Not affiliated with Valve, Steam or any marketplace.

@@ -37,6 +37,8 @@
   display: flex; align-items: center; font-size: 12px; color: var(--cs-titlebar-text); pointer-events: none;
 }
 
+@media (max-width: 1240px) { .ck-demo-mark > span { display: none; } }
+
 .ck-palette-root { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; align-items: flex-start; padding-top: 6px; }
 .ck-palette-scrim { position: absolute; inset: 0; background: var(--cs-scrim); }
 .ck-palette {
@@ -61,6 +63,7 @@
 
 .topbar h1 { font-size: 24px; font-stretch: 118%; font-weight: 640; letter-spacing: -0.015em; }
 .topbar-icon { display: none; }
+.topbar-title { flex-basis: 180px; }
 .account-tab { border-radius: var(--cs-radius); border-color: transparent; background: transparent; }
 .account-tab[data-selected='true'] { border-color: var(--cs-border-strong); background: var(--cs-surface); }
 .account-tab-add { border-style: solid; border-color: transparent; }
@@ -112,12 +115,16 @@ p.ck-quiet { max-width: 74ch; }
 .ck-crate-worth { text-align: right; font-size: 13px; color: var(--cs-text); white-space: nowrap; }
 .ck-crate-turn { color: var(--cs-text-faint); transition: transform var(--cs-dur) var(--cs-ease); }
 .ck-crate[data-open] .ck-crate-turn { transform: rotate(180deg); }
+@media (max-width: 1180px) {
+  .ck-crate-face { grid-template-columns: minmax(110px, 160px) minmax(160px, 1fr) 106px 84px 14px; gap: 14px; }
+  .ck-page { --ck-gap: 1px; }
+}
 /* Fifty cells of twenty places: the mask cuts the gaps, so the fill below stays one gradient. */
 .ck-bar { display: block; height: 26px; }
 .ck-bar-fill {
   display: block; height: 100%;
-  -webkit-mask: repeating-linear-gradient(to right, #000 0 calc(2% - 2px), transparent calc(2% - 2px) 2%);
-  mask: repeating-linear-gradient(to right, #000 0 calc(2% - 2px), transparent calc(2% - 2px) 2%);
+  -webkit-mask: repeating-linear-gradient(to right, #000 0 calc(2% - var(--ck-gap, 2px)), transparent calc(2% - var(--ck-gap, 2px)) 2%);
+  mask: repeating-linear-gradient(to right, #000 0 calc(2% - var(--ck-gap, 2px)), transparent calc(2% - var(--ck-gap, 2px)) 2%);
 }
 .ck-crate-body { display: flex; flex-direction: column; gap: 14px; padding: 2px 8px 18px 4px; }
 .ck-top { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 2px 14px; }
@@ -185,6 +192,14 @@ p.ck-quiet { max-width: 74ch; }
 .ck-page [aria-pressed='true'] > .icon, .panel-header [aria-pressed='true'] > .icon { color: var(--cs-accent); fill: currentColor; }
 .ck-table-foot { padding: 14px 4px; }
 .ck-item { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--cs-text); font: inherit; text-align: left; }
+/* The name keeps its room however narrow the window is; the prices scroll past under it. */
+.ck-table-frame { container-type: inline-size; }
+@container (max-width: 880px) {
+  .ck-table th, .ck-table td { padding-inline: 7px; }
+  .ck-table td[data-column='name'] { width: auto; max-width: none; }
+  .ck-table td[data-column='name'] > .ck-item { width: 220px; }
+  .ck-table th[data-column='name'], .ck-table td[data-column='name'] { position: sticky; left: 0; z-index: 1; background: var(--cs-bg); box-shadow: 1px 0 0 var(--cs-border-faint); }
+}
 .ck-item:hover { color: var(--cs-text-strong); }
 .ck-item-art { flex: none; display: block; padding-left: 5px; border-left: 3px solid var(--cs-border); line-height: 0; }
 .ck-held { flex: none; padding: 1px 6px; border-radius: var(--cs-radius-sm); background: var(--cs-accent-wash); font-size: 11.5px; color: var(--cs-text); }
@@ -279,3 +294,11 @@ p.ck-quiet { max-width: 74ch; }
 .ck-months-tip b { font-weight: 550; color: var(--cs-text); }
 
 @media (prefers-reduced-motion: reduce) { .ck-page *, .ck-palette * { transition: none !important; } }
+
+/* ---------- first run ---------- */
+
+.ck-welcome { display: flex; flex-direction: column; gap: 12px; max-width: 640px; padding: 44px 40px 40px; }
+.ck-welcome h2 { margin: 0 0 4px; font-size: 34px; line-height: 1.1; font-stretch: 120%; font-weight: 640; letter-spacing: -0.02em; color: var(--cs-text-strong); }
+.ck-welcome p { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--cs-text); }
+.ck-welcome p.ck-quiet { font-size: 12.5px; color: var(--cs-text-muted); }
+.ck-welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }

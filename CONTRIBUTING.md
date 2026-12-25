@@ -1,19 +1,34 @@
-# Contributing
+# Working on Cratekeep
 
-Thanks for wanting to help. CSlytics is open source so you can read exactly what runs against your
-Steam accounts, but I make the changes myself, in a private repository.
+## Layout
 
-**Ideas** are best in `#feature-requests` on the [Discord](https://discord.gg/cHFQakqDRF). Check
-the [road map](https://cslytics.com/#roadmap) first, since it may already be planned.
+```
+apps/desktop            the Electron app
+  src/main              windows, tray, settings, prices, and workshop/ (rules, trade-ups, profit, market)
+  src/renderer          the interface (React); cratekeep.css and features/{crates,market,tradeups,profit}
+  src/shared            what the two say to each other, and the themes
+packages/engine         the trading engine: the only writer of trading.sqlite
+packages/ports          what the engine needs from Steam and CSFloat, as interfaces
+packages/adapters-*     those interfaces, for real
+packages/demo-steam     those interfaces, made up: the demo
+packages/catalogue      item names, floats, pictures and collections, from CSGO-API
+packages/market-data    marketplaces' price lists, the price cache, valuation
+packages/runtime        commands in, answers out
+tests                   run with pnpm test
+```
 
-**Bugs** can go in `#bugs-and-feedback` on the Discord, or in an issue here: a wrong price, an item
-the app misreads, a Steam or CSFloat change it hasn't caught up with. The more exact the better:
-the version (Settings › General › About), what you did, what you expected, and what you saw.
+The engine records what a person wants, looks at what is so, and closes the gap; it re-checks before it
+repeats anything, so a lost reply never lists or moves an item twice. New features should ask it to do things
+with an ordinary command and never reach Steam on their own.
 
-**Pull requests aren't merged.** Every change to the trading engine has to pass a test suite that
-runs it against simulated Steam and CSFloat services told to misbehave: timeouts, partial pages,
-replies that claim success for things that never happened. That suite replays recorded traffic from
-my own accounts, so it can't be public, and a pull request here can't be checked the way every
-other change is. If a pull request shows a real problem, I'll fix the problem and say so on it.
+## House rules
 
-You're free to fork under the [licence](LICENSE). A fork needs its own name and icon.
+- Colour in the interface is data: rarity, wear, kinds of thing, money. Everything else is neutral.
+- A price that is not known is `null` and is left out and said to be. It is never zero.
+- Anything that moves or sells items shows what it will do first.
+- `pnpm typecheck` and `pnpm test` pass before a change goes in. Try it with `pnpm demo`.
+
+Some comments cite `cslytics-app-docs`, the private notes of the project this grew from. They are not public.
+
+Before publishing builds of your own, change `APP_ID` in `apps/desktop/src/main/release/identity.ts` and
+`appId` and `desktopName` in `electron-builder.config.mjs` to a name you control.

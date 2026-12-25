@@ -148,6 +148,7 @@ export const engine = {
   /** This build, the machine it runs on and how sign-ins are protected; answered by main. */
   setPrices: (prices: import('../../shared/api.js').PriceSettings) => invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.prices', prices }),
   setDesktop: (desktop: import('../../shared/api.js').DesktopIntegration) => invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.desktop', desktop }),
+  openDemo: () => invoke<null>({ type: 'app.openDemo' }),
   appInfo: () => invoke<import('../../shared/app-info.js').AppInfo>({ type: 'app.info' }),
   // This desktop's preferences, answered by main from `settings.json`.
   settings: () => invoke<import('../../shared/api.js').DesktopSettings>({ type: 'settings.read' }),

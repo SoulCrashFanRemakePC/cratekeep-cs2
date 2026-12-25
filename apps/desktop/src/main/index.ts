@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
+import { spawn } from 'node:child_process';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeTheme, Notification, powerMonitor, protocol, safeStorage } from 'electron';
 import { RUNTIME_COMMAND_TYPES } from '@cratekeep/runtime/api';
 import { OpenCatalogueSource, IMAGE_SCHEME } from '@cratekeep/catalogue';
@@ -32,7 +33,7 @@ import { DESKTOP_PRELOAD_ENTRY, HOST_PAGE_PRELOAD_ENTRY } from '../shared/build-
 import { compareNames } from '../shared/name-order.js';
 import { desktopUserAgent } from './release/fetch.js';
 import { PRODUCT_NAME, WM_CLASS, profileDirectory } from './release/identity.js';
-import { choosePasswordStore, vaultProtection } from './linux/keyring.js';
+import { appImagePath, choosePasswordStore, vaultProtection } from './linux/keyring.js';
 import { FileKeyStorage, LayeredStorage } from './linux/file-key.js';
 import { writeAutostart } from './linux/autostart.js';
 import { TrayIcon } from './linux/tray.js';
@@ -310,6 +311,10 @@ if (!acquiredLock) {
       const { tray: shown, background } = settings.current().desktop;
       if (shown || background) tray.show(); else tray.hide();
     };
+    // A second copy with a profile of its own, so nothing it does can touch this one.
+    const openDemo = (): void => {
+      spawn(appImagePath() ?? process.execPath, [...(app.isPackaged ? [] : [app.getAppPath()]), '--demo'], { detached: true, stdio: 'ignore' }).unref();
+    };
     const appInfo = (): AppInfo => ({
       version: DESKTOP_VERSION, packaged: app.isPackaged, demo: DEMO, electron: process.versions.electron, chromium: process.versions.chrome,
       platform: `${process.platform} ${process.arch}`, profile: userData, vault: protection
@@ -341,6 +346,7 @@ if (!acquiredLock) {
 
     const answer = async (command: EngineCommand): Promise<unknown> => {
       if (command.type === 'app.info') return appInfo();
+      if (command.type === 'app.openDemo') { openDemo(); return null; }
       if (WORKSHOP_TYPES.has(command.type)) return shop.answer(command as WorkshopCommand);
       // Which engine this desktop drives (remote engine host plan): answered here, never forwarded.
       if (command.type === 'engine.status') return engine.status();

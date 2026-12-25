@@ -205,14 +205,12 @@ function ItemDetail({ name, accountIds, onOpen, staged, market, onMarket, csfloa
       work.then((value) => { if (live) set({ state: 'ready', value }); })
         .catch((failure: unknown) => { if (live) set({ state: 'failed', error: message(failure) }); });
     };
-    if (ids.length > 0) {
-      settle(engine.itemPage(name, ids), setPage);
-      engine.itemVariants(name, ids).then((answer) => {
-        if (!live) return;
-        setVariants(answer);
-        rememberItem({ name, imageUrl: answer.imageUrl });
-      }).catch(() => { if (live) rememberItem({ name, imageUrl: null }); });
-    }
+    settle(engine.itemPage(name, ids), setPage);
+    engine.itemVariants(name, ids).then((answer) => {
+      if (!live) return;
+      setVariants(answer);
+      rememberItem({ name, imageUrl: answer.imageUrl });
+    }).catch(() => { if (live) rememberItem({ name, imageUrl: null }); });
     settle(engine.itemHistory(name), setHistory);
     return () => { live = false; };
   }, [name, scope]);
@@ -238,9 +236,8 @@ function ItemDetail({ name, accountIds, onOpen, staged, market, onMarket, csfloa
         if (!live) return;
         if (pageRef.current.state === 'loading') {
           // The page's own first answer is still on its way and would land over this one; the next
-          // ask answers at once from the read just made. With no account in scope the page is never
-          // asked for, so there is nothing to wait for.
-          if (scope !== '') next = PAGE_PENDING_MS;
+          // ask answers at once from the read just made.
+          next = PAGE_PENDING_MS;
         } else {
           setPage((current) => current.state !== 'ready' || (sameRead(current.value.book, answer.book) && current.value.status?.kind === answer.status?.kind)
             ? current

@@ -232,7 +232,7 @@ export const workshopCommands = [
   z.object({ type: z.literal('alerts.add'), alert: alertDraftSchema }).strict(),
   z.object({ type: z.literal('alerts.remove'), id }).strict(),
   /** Writes a CSV where the person says, by the desktop's own save dialog. */
-  z.object({ type: z.literal('export.csv'), what: z.enum(['inventory', 'profit', 'market']), accountIds, query: marketQuerySchema.optional() }).strict()
+  z.object({ type: z.literal('export.csv'), what: z.enum(['inventory', 'profit', 'market']), accountIds: z.array(accountId).max(32), query: marketQuerySchema.optional() }).strict()
 ] as const;
 
 export type WorkshopCommand = z.infer<(typeof workshopCommands)[number]>;

@@ -447,8 +447,9 @@ export async function itemPage(deps: PortfolioDeps, name: string, accountIds: re
   const base = baseCurrencyOf(settings);
   const fx = deps.host.store.latestFx() ?? null;
   const book = deps.host.ask(name);
-  const positions = await deps.invoke({ type: 'inventory.positions', accountIds: [...accountIds] }) as PositionsEnvelope;
-  const holdings: ItemHolding[] = positions.kind === 'positions'
+  // An item can be looked at before there is an account to hold it.
+  const positions = accountIds.length === 0 ? null : await deps.invoke({ type: 'inventory.positions', accountIds: [...accountIds] }) as PositionsEnvelope;
+  const holdings: ItemHolding[] = positions?.kind === 'positions'
     ? deps.catalogue.enrich(positions.rows).filter((row) => row.marketHashName === name)
       .map((row) => ({ accountId: row.accountId, quantity: row.quantity, main: row.main, storage: row.storage, listed: row.listed, minWear: row.minWear }))
     : [];

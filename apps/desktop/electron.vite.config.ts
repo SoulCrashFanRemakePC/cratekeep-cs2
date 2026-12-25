@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 import { STEAM_RUNTIME_EXTERNALS } from './src/shared/build-contract.js';
 
-// The version main reports and the stop switch judges (`src/main/release/version.ts`).
+// The version main reports (`src/main/release/version.ts`).
 const { version } = JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as { version: string };
 
 export default defineConfig({
@@ -26,9 +26,8 @@ export default defineConfig({
       })
     ],
     build: {
-      // `app.asar` is an archive, not encryption: anyone can unpack the installer and read main.
-      // Minifying makes that harder; it hides nothing, so no secret may ever be bundled here.
-      minify: true,
+      // Free software: an error in the packaged app names the function it came from.
+      minify: false,
       rollupOptions: {
         input: {
           index: resolve('src/main/index.ts'),

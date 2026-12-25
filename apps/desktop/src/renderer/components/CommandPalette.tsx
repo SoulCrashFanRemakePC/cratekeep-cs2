@@ -67,7 +67,7 @@ export function CommandPalette({ pages, demo, onOpenItem }: { pages: readonly Pa
         <button type="button" className="ck-seek" onClick={show} aria-haspopup="dialog" aria-label="Search items and pages">
           <Icon name="search" size={14} /><span>Search items and pages</span><kbd>Ctrl K</kbd>
         </button>, slot) : null}
-      {demo && slot ? createPortal(<span className="ck-demo-mark">Demo. The accounts are made up; the prices are real.</span>, document.body) : null}
+      {demo && slot ? createPortal(<div className="ck-demo-mark">Demo<span>. The accounts are made up; the prices are real.</span></div>, document.body) : null}
       {open ? createPortal(
         <div className="ck-palette-root">
           <div className="ck-palette-scrim" onClick={close} />

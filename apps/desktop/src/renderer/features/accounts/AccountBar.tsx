@@ -71,6 +71,8 @@ export function AccountBar({
       <div className="account-bar-scroll">
         {/* Only tabs belong in a tablist, so Add account sits beside it rather than inside it. */}
         <div className="account-tabs" role="tablist" aria-label="Accounts">
+          {/* With one account, everything and that account are the same thing. */}
+          {accounts.length > 1 ? (
           <button
             type="button"
             role="tab"
@@ -88,11 +90,12 @@ export function AccountBar({
               </span>
             </span>
           </button>
+          ) : null}
 
           {accounts.map((account, index) => {
             const holding = holdings.find((row) => row.accountId === account.accountId);
             const age = freshness(holding?.wallet?.observedAt ?? null, now);
-            const selected = scope === account.accountId;
+            const selected = scope === account.accountId || accounts.length === 1;
             const connection = summaries[index]!;
             const isConnecting = connecting?.has(account.accountId) ?? false;
             const venue = venues?.[account.accountId];

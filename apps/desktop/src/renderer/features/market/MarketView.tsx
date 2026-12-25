@@ -87,7 +87,7 @@ export function MarketView({ accountIds, onOpenItem }: { accountIds: readonly st
           <Lists answer={answer} />
           {table.error ? <Notice tone="error" role="alert">{table.error}</Notice> : null}
           {answer === null ? (table.loading ? <div className="ck-waiting"><Spinner size={18} label="Reading prices" /></div> : null)
-            : answer.total === 0 ? <Nothing tab={tab} busy={answer.busy} />
+            : answer.total === 0 ? <Nothing tab={tab} busy={answer.busy} unread={answer.lists.every((list) => list.fetchedAt === null)} onRetry={refresh} />
               : <Table answer={answer} query={query} money={money} onSort={sortBy} onOpen={onOpenItem} onWatch={watch} onMore={() => setCount((held) => held + PAGE)} />}
         </>
       )}
@@ -111,20 +111,22 @@ function PriceBand({ query, onChange }: { query: MarketQuery; onChange: (patch: 
 
 /** Which lists these figures are from and how old each is; a marketplace that did not answer says so. */
 function Lists({ answer }: { answer: MarketAnswer | null }): React.JSX.Element | null {
-  if (answer === null || answer.lists.length === 0) return null;
+  // With nothing read from anywhere, the page itself says so.
+  if (answer === null || answer.lists.length === 0 || answer.lists.every((list) => list.fetchedAt === null)) return null;
   const failed = answer.lists.filter((list) => list.error !== null);
   const newest = answer.lists.map((list) => list.fetchedAt).filter((at): at is string => at !== null).sort();
   return (
     <p className="ck-lede">
       {plural(answer.total, 'item')}{newest.length > 0 ? `, priced ${formatRelative(newest[newest.length - 1]!)}` : ''}.
-      {failed.length > 0 ? ` ${failed.map((list) => VENUES[list.venue].label).join(' and ')} did not answer${failed.some((list) => list.fetchedAt !== null) ? ', so older prices stand' : ''}; asked again in a few minutes.` : ''}
+      {failed.length > 0 ? ` ${new Intl.ListFormat('en', { type: 'conjunction' }).format(failed.map((list) => VENUES[list.venue].label))} did not answer${failed.some((list) => list.fetchedAt !== null) ? ', so older prices stand' : ''}; asked again in a few minutes.` : ''}
       {answer.base !== 'USD' && answer.rate !== null ? ` Shown in ${answer.base} at the day's rate.` : ''}
     </p>
   );
 }
 
-function Nothing({ tab, busy }: { tab: Tab; busy: boolean }): React.JSX.Element {
+function Nothing({ tab, busy, unread, onRetry }: { tab: Tab; busy: boolean; unread: boolean; onRetry: () => void }): React.JSX.Element {
   if (busy) return <div className="ck-waiting"><Spinner size={18} label="Reading prices" /></div>;
+  if (unread) return <Empty icon="wifi-off" title="No marketplace could be reached" hint="Check the connection. Prices are asked for again every few minutes." action={<Button icon="refresh" onClick={onRetry}>Try again</Button>} />;
   if (tab === 'watched') return <Empty icon="star" title="You are not watching anything" hint="Press the star beside an item to keep it here." />;
   if (tab === 'held') return <Empty icon="package" title="Nothing you hold matches" hint="Clear the search or widen the price band." />;
   return <Empty icon="search" title="Nothing matches" hint="Clear the search or widen the price band." />;
