@@ -159,7 +159,8 @@ async function dispatch(command: RuntimeCommand): Promise<unknown> {
           accountName: row.account_name,
           steamId64: row.steam_id64,
           hasSession: await hasStoredCredential(row.id),
-          avatarRef: row.avatar_hash && /^[0-9a-f]{40}$/i.test(row.avatar_hash)
+          // All zeros is Steam's way of saying there is no picture.
+          avatarRef: row.avatar_hash && /^[0-9a-f]{40}$/i.test(row.avatar_hash) && !/^0+$/.test(row.avatar_hash)
             ? `avatar:${row.avatar_hash.toLowerCase()}`
             : null,
           personaName: row.persona_name

@@ -51,8 +51,8 @@ const config = {
       desktopActions: { Demo: { Name: 'Open the demo', Exec: 'cratekeep --demo' } }
     }
   },
-  // pacman keeps a description to one line, where a .deb has a short one and a long one.
-  pacman: { synopsis: '', description: 'Counter-Strike 2 inventory, storage and trading', depends: ['alsa-lib', 'gtk3', 'libnotify', 'libsecret', 'libxss', 'nss', 'xdg-utils'], compression: 'zstd' },
+  // pacman keeps a description to one line, where a .deb has a short one and a long one under it.
+  pacman: { fpm: ['--description=Counter-Strike 2 inventory, storage and trading'], depends: ['alsa-lib', 'gtk3', 'libnotify', 'libsecret', 'libxss', 'nss', 'xdg-utils'], compression: 'zstd' },
   deb: { depends: ['libgtk-3-0t64 | libgtk-3-0', 'libnotify4', 'libnss3', 'libxss1', 'libxtst6', 'xdg-utils', 'libatspi2.0-0t64 | libatspi2.0-0', 'libuuid1', 'libsecret-1-0', 'libasound2t64 | libasound2'] },
   publish: null
 };
