@@ -14,59 +14,66 @@ your storage units by rule, shows every item's price on six marketplaces side by
 you what your trading has actually made. It works with several Steam accounts at once, and everything it
 knows stays on your computer.
 
+## What it does
+
+### Crates
+
+Every storage unit on every account, drawn as its thousand places and coloured by what is
+inside. Write rules such as "cases into Cases 01, then Cases 02" or "stickers under $2 into Stickers,
+keeping one of each out". A rule shows what it would move before it moves anything, and can run by itself
+when new items arrive. Open a crate to search it, pick what you want and take it out.
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/crates-light.webp">
   <img src="docs/screenshots/crates-dark.webp" alt="The Crates page: six storage units drawn as bars, one opened with 40 cases picked to take out.">
 </picture>
 
-## What it does
+### Market
 
-**Crates.** Every storage unit on every account, drawn as its thousand places and coloured by what is
-inside. Write rules such as "cases into Cases 01, then Cases 02" or "stickers under $2 into Stickers,
-keeping one of each out". A rule shows what it would move before it moves anything, and can run by itself
-when new items arrive. Open a crate to search it, pick what you want and take it out.
-
-**Market.** About 24,000 items with their price on Steam, Skinport, CSFloat, Market.CSGO, Waxpeer and
+About 24,000 items with their price on Steam, Skinport, CSFloat, Market.CSGO, Waxpeer and
 LIS-SKINS, the cheapest marked, with sales and the week's movement. Watch items and set price alerts.
-
-**Trade-ups.** Lay out a contract from what you hold or might buy. It gives the odds, the float of each
-outcome, the cost, the average return after fees and the chance to gain, under the rules in force since
-October 2025. It also searches your skins for contracts that gain on average.
-
-**Profit.** Purchases matched to sales, first in, first out, from Steam's market history and CSFloat, with
-anything you bought elsewhere added by hand. By month, by item, and as a CSV file.
-
-**Inventory, listings, buy orders and trades.** Everything you hold with its price, float and pattern. List,
-reprice, cancel, buy and transfer between your own accounts in bulk, on Steam and CSFloat. This is the
-engine Cratekeep takes from [CSlytics](https://github.com/Xpar65/cslytics-desktop).
-
-**On the desktop.** Tray icon, notifications, start at login, sign-ins protected by KWallet, GNOME Keyring or
-Windows, five themes, and a search box for everything on Ctrl+K.
-
-<details>
-<summary><b>More pictures</b>: market, trade-ups, profit, inventory</summary>
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/market-light.webp">
   <img src="docs/screenshots/market-dark.webp" alt="The Market page: cases with a price from each of six marketplaces.">
 </picture>
 
+### Trade-ups
+
+Lay out a contract from what you hold or might buy. It gives the odds, the float of each
+outcome, the cost, the average return after fees and the chance to gain, under the rules in force since
+October 2025. It also searches your skins for contracts that gain on average.
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/trade-ups-light.webp">
   <img src="docs/screenshots/trade-ups-dark.webp" alt="The Trade-ups page: ten skins going in, two that could come out, and what the contract returns on average.">
 </picture>
+
+### Profit
+
+Purchases matched to sales, first in, first out, from Steam's market history and CSFloat, with
+anything you bought elsewhere added by hand. By month, by item, and as a CSV file.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/profit-light.webp">
   <img src="docs/screenshots/profit-dark.webp" alt="The Profit page: what was made on sales, by month and by item.">
 </picture>
 
+### Inventory, listings, buy orders and trades
+
+Everything you hold with its price, float and pattern. List,
+reprice, cancel, buy and transfer between your own accounts in bulk, on Steam and CSFloat. This is the
+engine Cratekeep takes from [CSlytics](https://github.com/Xpar65/cslytics-desktop).
+
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/inventory-light.webp">
   <img src="docs/screenshots/inventory-dark.webp" alt="The Inventory page: a list of skins with prices, one of them selected.">
 </picture>
 
-</details>
+### On the desktop
+
+Tray icon, notifications, start at login, sign-ins protected by KWallet, GNOME Keyring or
+Windows, five themes, and a search box for everything on Ctrl+K.
 
 ## Install
 
