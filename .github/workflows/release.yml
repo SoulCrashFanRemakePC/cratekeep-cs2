@@ -1,6 +1,6 @@
 name: Release
 
-# Builds the packages from this source and publishes them, with their checksums, as the version in package.json.
+# Builds and tries the packages from this source and publishes them, with their checksums, as the version in package.json.
 # Start it with "Run workflow" on the Actions page, or by pushing a tag such as v1.0.2.
 on:
   workflow_dispatch:
@@ -8,43 +8,50 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency: release
 
 jobs:
-  release:
+  version:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.read.outputs.version }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
       - name: Which version, and is it new?
+        id: read
         run: |
           version=$(node -p "require('./package.json').version")
-          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then echo "::error::The tag is $GITHUB_REF_NAME and package.json says $version"; exit 1; fi
           if gh release view "v$version" >/dev/null 2>&1; then echo "::error::$version is already released. Put a new version in package.json first"; exit 1; fi
-      - uses: pnpm/action-setup@v5
-      - uses: actions/setup-node@v6
+          grep -qx "## $version" CHANGELOG.md || { echo "::error::CHANGELOG.md says nothing about $version"; exit 1; }
+
+  packages:
+    needs: version
+    uses: ./.github/workflows/packages.yml
+
+  publish:
+    needs: [version, packages]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
         with:
-          node-version: 22
-          cache: pnpm
-      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm package
+          pattern: packages-*
+          merge-multiple: true
+          path: files
       - name: Checksums and notes
-        working-directory: apps/desktop/dist
         run: |
-          sha256sum cratekeep-x86_64.AppImage cratekeep-x64.pacman cratekeep-amd64.deb cratekeep-x64.tar.gz | tee SHA256SUMS.txt
-          awk -v want="## $VERSION" '$0==want{on=1;next} /^## /{on=0} on' "$GITHUB_WORKSPACE/CHANGELOG.md" > notes.md
-          test -s notes.md
-          cat "$GITHUB_WORKSPACE/.github/release-notes-footer.md" >> notes.md
-      - name: Publish
-        working-directory: apps/desktop/dist
-        run: |
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Cratekeep $VERSION" --notes-file notes.md \
-            cratekeep-x86_64.AppImage cratekeep-x64.pacman cratekeep-amd64.deb cratekeep-x64.tar.gz SHA256SUMS.txt
+          (cd files && sha256sum cratekeep-setup-x64.exe cratekeep-x64.pacman cratekeep-amd64.deb cratekeep-x86_64.AppImage cratekeep-x64.tar.gz | tee SHA256SUMS.txt)
+          awk -v want="## $VERSION" '$0==want{on=1;next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          cat .github/release-notes-footer.md >> notes.md
+      - run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "Cratekeep $VERSION" --notes-file notes.md files/*

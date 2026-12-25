@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { autostartEntry, moveOldAutostart, writeAutostart } from '../apps/desktop/src/main/linux/autostart.js';
+import { setWindowsLogin } from '../apps/desktop/src/main/windows/login-item.js';
 import { FileKeyStorage, LayeredStorage, isFileKeyed } from '../apps/desktop/src/main/linux/file-key.js';
 
 const folder = (): string => mkdtempSync(join(tmpdir(), 'cratekeep-test-'));
@@ -13,7 +14,7 @@ test('a sign-in saved with the key file opens again, and its key is this user\'s
   const sealed = new FileKeyStorage(path).encryptString('token');
   assert.ok(isFileKeyed(sealed));
   assert.ok(!sealed.includes('token'));
-  assert.equal(statSync(path).mode & 0o777, 0o600);
+  if (process.platform !== 'win32') assert.equal(statSync(path).mode & 0o777, 0o600);
   assert.equal(new FileKeyStorage(path).decryptString(sealed), 'token');
 });
 
@@ -58,4 +59,11 @@ test('a login entry from an older version moves to the new name, once, and can t
   assert.deepEqual(readdirSync(dir), ['new.desktop']);
   writeAutostart(false, '/opt/Cratekeep/cratekeep', file);
   assert.deepEqual(readdirSync(dir), []);
+});
+
+test('starting with Windows uses the name the uninstaller removes, and opens in the tray', () => {
+  const asked: unknown[] = [];
+  setWindowsLogin({ setLoginItemSettings: (settings) => { asked.push(settings); } }, true, 'C:\\Cratekeep.exe');
+  assert.deepEqual(asked, [{ openAtLogin: true, name: 'Cratekeep', path: 'C:\\Cratekeep.exe', args: ['--hidden'] }]);
+  assert.match(readFileSync('apps/desktop/installer/installer.nsh', 'utf8'), /DeleteRegValue HKCU ".*\\Run" "Cratekeep"/);
 });

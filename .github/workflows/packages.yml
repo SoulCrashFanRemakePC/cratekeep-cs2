@@ -1,0 +1,74 @@
+name: Packages
+
+# Builds every package from the source it is given, and tries each one on the system it is for. Checks and Release share it.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm package
+      - name: Go through the packaged app
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/try-packaged.mjs apps/desktop/dist/linux-unpacked/cratekeep "$RUNNER_TEMP/pictures" --no-sandbox
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-linux
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            apps/desktop/dist/cratekeep-x86_64.AppImage
+            apps/desktop/dist/cratekeep-x64.pacman
+            apps/desktop/dist/cratekeep-amd64.deb
+            apps/desktop/dist/cratekeep-x64.tar.gz
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-linux
+          retention-days: 5
+          path: ${{ runner.temp }}/pictures
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm package
+      - name: Install it, go through it, update it, remove it
+        shell: pwsh
+        run: ./scripts/try-windows-installer.ps1 -Installer apps/desktop/dist/cratekeep-setup-x64.exe -Pictures "$env:RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-windows
+          retention-days: 5
+          compression-level: 0
+          if-no-files-found: error
+          path: apps/desktop/dist/cratekeep-setup-x64.exe
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-windows
+          retention-days: 5
+          path: ${{ runner.temp }}/pictures

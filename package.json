@@ -11,8 +11,8 @@
     "build": "pnpm --filter @cratekeep/desktop build",
     "catalogue": "tsx scripts/build-catalogue.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node --import tsx --test 'tests/**/*.test.ts'",
-    "package": "pnpm build && pnpm --filter @cratekeep/desktop exec electron-builder --config electron-builder.config.mjs --linux --publish never"
+    "test": "node --import tsx --test \"tests/**/*.test.ts\"",
+    "package": "pnpm build && pnpm --filter @cratekeep/desktop exec electron-builder --config electron-builder.config.mjs --publish never"
   },
   "devDependencies": {
     "@types/node": "^24.3.0",

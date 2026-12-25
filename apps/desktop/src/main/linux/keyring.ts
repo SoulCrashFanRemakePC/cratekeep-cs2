@@ -28,7 +28,7 @@ const KEYRING_NAMES: Readonly<Record<string, string>> = {
 
 /** What is protecting sign-ins now. `basic_text` and `unknown` are no protection, so the file key is used instead. */
 export function vaultProtection(storage: SafeStorage): VaultProtection {
-  if (process.platform !== 'linux') return storage.isEncryptionAvailable() ? { kind: 'keyring', name: 'your operating system' } : { kind: 'file' };
+  if (process.platform !== 'linux') return storage.isEncryptionAvailable() ? { kind: 'keyring', name: process.platform === 'win32' ? 'your Windows account' : 'your operating system' } : { kind: 'file' };
   const backend = storage.getSelectedStorageBackend();
   const name = KEYRING_NAMES[backend];
   return name !== undefined && storage.isEncryptionAvailable() ? { kind: 'keyring', name } : { kind: 'file' };

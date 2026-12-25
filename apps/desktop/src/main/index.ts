@@ -32,10 +32,11 @@ import { enrichStoreSheet, resolveStoreLines } from './store-names.js';
 import { DESKTOP_PRELOAD_ENTRY, HOST_PAGE_PRELOAD_ENTRY } from '../shared/build-contract.js';
 import { compareNames } from '../shared/name-order.js';
 import { desktopUserAgent } from './release/fetch.js';
-import { PRODUCT_NAME, WM_CLASS, profileDirectory } from './release/identity.js';
+import { APP_ID, PRODUCT_NAME, WM_CLASS, profileDirectory } from './release/identity.js';
 import { appImagePath, choosePasswordStore, vaultProtection } from './linux/keyring.js';
 import { FileKeyStorage, LayeredStorage } from './linux/file-key.js';
 import { moveOldAutostart, writeAutostart } from './linux/autostart.js';
+import { setWindowsLogin } from './windows/login-item.js';
 import { TrayIcon } from './linux/tray.js';
 import { Library, LIBRARY_FILE } from './workshop/library.js';
 import { Workshop } from './workshop/index.js';
@@ -56,6 +57,8 @@ const DEMO = app.commandLine.hasSwitch('demo');
 const HIDDEN = app.commandLine.hasSwitch('hidden');
 choosePasswordStore(app, DEMO);
 if (process.platform === 'linux') app.commandLine.appendSwitch('class', WM_CLASS);
+// What ties the window, its notifications and the Start menu entry together on Windows; the installer writes the same id.
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID);
 
 const pinnedProfile = profileDirectory({
   packaged: app.isPackaged,
@@ -100,6 +103,11 @@ const TITLEBAR_HEIGHT = 40;
  */
 function appIconPath(): string {
   return join(__dirname, '../../resources/icon.png');
+}
+
+function openAtLogin(enabled: boolean): void {
+  if (process.platform === 'win32') setWindowsLogin(app, enabled);
+  else writeAutostart(enabled);
 }
 
 const acquiredLock = app.requestSingleInstanceLock();
@@ -311,7 +319,11 @@ if (!acquiredLock) {
       const { tray: shown, background } = settings.current().desktop;
       if (shown || background) tray.show(); else tray.hide();
     };
-    if (app.isPackaged && !DEMO) moveOldAutostart();
+    if (app.isPackaged && !DEMO) {
+      if (process.platform === 'linux') moveOldAutostart();
+      // Said again at every start, because installing a newer version over this one takes the entry away.
+      else if (settings.current().desktop.autostart) openAtLogin(true);
+    }
     // A second copy with a profile of its own, so nothing it does can touch this one.
     const openDemo = (): void => {
       spawn(appImagePath() ?? process.execPath, [...(app.isPackaged ? [] : [app.getAppPath()]), '--demo'], { detached: true, stdio: 'ignore' }).unref();
@@ -405,7 +417,7 @@ if (!acquiredLock) {
       }
       if (command.type === 'settings.desktop') {
         const before = settings.current().desktop;
-        if (command.desktop.autostart !== before.autostart && !DEMO) writeAutostart(command.desktop.autostart);
+        if (command.desktop.autostart !== before.autostart && !DEMO) openAtLogin(command.desktop.autostart);
         const stored = settings.writeDesktop(command.desktop);
         applyDesktop();
         return stored;

@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * The Linux packages: an AppImage that runs anywhere, a pacman package for Arch and what is built on
- * it, a .deb, and a plain archive.
+ * The packages, for the system this runs on. Linux: an AppImage that runs anywhere, a pacman package
+ * for Arch and what is built on it, a .deb, and a plain archive. Windows: one installer.
  *
  * `appId`, `productName` and the profile folder must match `src/main/release/identity.ts`; the profile
  * holds each person's trading record, so none of them changes once a build is in use. There is no
@@ -34,6 +34,19 @@ const config = {
   },
   // The current AppImage runtime carries its own FUSE client, so the file runs without `fuse2` installed.
   toolsets: { appimage: '1.0.3' },
+  // For the person who runs it and nobody else, so it asks for no administrator. It is not signed, which
+  // Windows says out loud the first time; the site and the README explain what to press.
+  win: { target: [{ target: 'nsis', arch: ['x64'] }], icon: 'resources/icon.png' },
+  nsis: {
+    oneClick: true,
+    perMachine: false,
+    artifactName: 'cratekeep-setup-${arch}.${ext}',
+    shortcutName: 'Cratekeep',
+    createDesktopShortcut: true,
+    deleteAppDataOnUninstall: false,
+    differentialPackage: false,
+    include: 'installer/installer.nsh'
+  },
   linux: {
     target: ['AppImage', 'pacman', 'deb', 'tar.gz'].map((target) => ({ target, arch: ['x64'] })),
     executableName: 'cratekeep',
