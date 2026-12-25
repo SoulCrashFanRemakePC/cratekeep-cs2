@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <title>Cratekeep</title>
+  <desc>A crate whose lid is a battlement, closed with a latch.</desc>
+  <rect width="512" height="512" rx="96" fill="#2C332B"/>
+  <path fill="#EAE6D6" d="M88 108h76v48h54v-48h76v48h54v-48h76v112H88z"/>
+  <path fill="#EAE6D6" d="M88 248h336v136a24 24 0 0 1-24 24H112a24 24 0 0 1-24-24z"/>
+  <path fill="#2C332B" d="M206 196h100v112a14 14 0 0 1-14 14h-72a14 14 0 0 1-14-14z"/>
+  <rect x="232" y="222" width="48" height="74" rx="6" fill="#EAE6D6"/>
+</svg>

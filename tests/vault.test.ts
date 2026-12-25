@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { autostartEntry } from '../apps/desktop/src/main/linux/autostart.js';
+import { autostartEntry, moveOldAutostart, writeAutostart } from '../apps/desktop/src/main/linux/autostart.js';
 import { FileKeyStorage, LayeredStorage, isFileKeyed } from '../apps/desktop/src/main/linux/file-key.js';
 
 const folder = (): string => mkdtempSync(join(tmpdir(), 'cratekeep-test-'));
@@ -46,4 +46,16 @@ test('a sign-in saved before the keyring was there still opens once it is', () =
 
 test('an odd install path survives the autostart entry', () => {
   assert.match(autostartEntry('/home/a b/100%/Crate"keep.AppImage'), /^Exec="\/home\/a b\/100%%\/Crate\\"keep\.AppImage" --hidden$/m);
+});
+
+test('a login entry from an older version moves to the new name, once, and can then be switched off', () => {
+  const dir = folder();
+  const file = join(dir, 'new.desktop');
+  assert.equal(moveOldAutostart(file, '/opt/Cratekeep/cratekeep'), false);
+  assert.equal(existsSync(file), false);
+  writeFileSync(join(dir, 'io.github.cratekeep.Cratekeep.desktop'), 'old');
+  assert.equal(moveOldAutostart(file, '/opt/Cratekeep/cratekeep'), true);
+  assert.deepEqual(readdirSync(dir), ['new.desktop']);
+  writeAutostart(false, '/opt/Cratekeep/cratekeep', file);
+  assert.deepEqual(readdirSync(dir), []);
 });

@@ -10,7 +10,7 @@
 
 /** @type {import('electron-builder').Configuration} */
 const config = {
-  appId: 'io.github.cratekeep.Cratekeep',
+  appId: 'io.github.soulcrashfanremakepc.Cratekeep',
   productName: 'Cratekeep',
   copyright: 'Copyright © Liam Cunneen and the Cratekeep contributors',
   directories: { output: process.env.CRATEKEEP_PACKAGE_DIR?.trim() || 'dist' },
@@ -19,7 +19,7 @@ const config = {
   files: ['out/**/*', 'resources/**/*'],
   extraFiles: [{ from: '../../LICENSE', to: 'LICENSE.cratekeep.txt' }, { from: '../../NOTICE', to: 'NOTICE.cratekeep.txt' }],
   // `desktopName` is what Wayland knows the window by, and so has to be the name of the installed `.desktop` file.
-  extraMetadata: { name: 'cratekeep', productName: 'Cratekeep', desktopName: 'io.github.cratekeep.Cratekeep.desktop' },
+  extraMetadata: { name: 'cratekeep', productName: 'Cratekeep', desktopName: 'io.github.soulcrashfanremakepc.Cratekeep.desktop' },
   // Nothing here is native: SQLite is `node:sqlite`, built into Electron's Node.
   npmRebuild: false,
   asar: true,
@@ -43,7 +43,7 @@ const config = {
     packageCategory: 'games',
     synopsis: 'Counter-Strike 2 inventory, storage and trading',
     description: 'Sort storage units by rule, compare marketplaces, plan trade-ups and see what your trading made. Works with several Steam accounts and keeps everything on this computer.',
-    maintainer: 'Cratekeep contributors <cratekeep@localhost>',
+    maintainer: 'SoulCrashFanRemakePC <367621560+SoulCrashFanRemakePC@users.noreply.github.com>',
     vendor: 'Cratekeep contributors',
     // No version in the name: a script, a shortcut or a login entry that points at the file outlives an update.
     artifactName: 'cratekeep-${arch}.${ext}',

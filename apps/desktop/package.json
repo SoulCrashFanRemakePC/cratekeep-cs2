@@ -1,6 +1,6 @@
 {
   "name": "@cratekeep/desktop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "main": "./out/main/index.js",
@@ -41,6 +41,6 @@
   },
   "license": "AGPL-3.0-only",
   "description": "Counter-Strike 2 inventory, storage and trading for Linux",
-  "homepage": "https://github.com/Xpar65/cslytics-desktop",
+  "homepage": "https://github.com/SoulCrashFanRemakePC/cratekeep-cs2",
   "author": "Liam Cunneen and the Cratekeep contributors"
 }

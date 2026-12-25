@@ -35,7 +35,7 @@ import { desktopUserAgent } from './release/fetch.js';
 import { PRODUCT_NAME, WM_CLASS, profileDirectory } from './release/identity.js';
 import { appImagePath, choosePasswordStore, vaultProtection } from './linux/keyring.js';
 import { FileKeyStorage, LayeredStorage } from './linux/file-key.js';
-import { writeAutostart } from './linux/autostart.js';
+import { moveOldAutostart, writeAutostart } from './linux/autostart.js';
 import { TrayIcon } from './linux/tray.js';
 import { Library, LIBRARY_FILE } from './workshop/library.js';
 import { Workshop } from './workshop/index.js';
@@ -311,6 +311,7 @@ if (!acquiredLock) {
       const { tray: shown, background } = settings.current().desktop;
       if (shown || background) tray.show(); else tray.hide();
     };
+    if (app.isPackaged && !DEMO) moveOldAutostart();
     // A second copy with a profile of its own, so nothing it does can touch this one.
     const openDemo = (): void => {
       spawn(appImagePath() ?? process.execPath, [...(app.isPackaged ? [] : [app.getAppPath()]), '--demo'], { detached: true, stdio: 'ignore' }).unref();

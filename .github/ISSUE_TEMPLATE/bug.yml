@@ -1,0 +1,36 @@
+name: Something is wrong
+description: A wrong price, an item it misreads, a button that does nothing
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Never post a password, a Steam Guard code, a `.maFile` or anything from `credentials.enc.json`. For a security problem, use Security, then Report a vulnerability.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: What you pressed, what you saw. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: In Settings, under About
+      placeholder: 1.0.2
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Distribution and desktop
+      placeholder: CachyOS, KDE Plasma on Wayland
+    validations:
+      required: true
+  - type: dropdown
+    id: demo
+    attributes:
+      label: Does it happen in the demo too? (cratekeep --demo)
+      options: ['Yes', 'No', 'I have not tried']
+    validations:
+      required: true

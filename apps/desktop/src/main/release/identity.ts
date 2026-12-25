@@ -6,7 +6,10 @@ import { join } from 'node:path';
  *
  * No Electron import: the pure half, so a unit test can read it.
  */
-export const APP_ID = 'io.github.cratekeep.Cratekeep';
+export const APP_ID = 'io.github.soulcrashfanremakepc.Cratekeep';
+/** What 1.0.0 and 1.0.1 called themselves, before there was an address to be named after. */
+export const OLD_APP_ID = 'io.github.cratekeep.Cratekeep';
+export const SOURCE_URL = 'https://github.com/SoulCrashFanRemakePC/cratekeep-cs2';
 export const PRODUCT_NAME = 'Cratekeep';
 /** What the window and the launcher entry both call themselves, so a dock groups them. */
 export const WM_CLASS = 'cratekeep';

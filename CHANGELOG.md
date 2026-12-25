@@ -1,5 +1,11 @@
 # Changes
 
+## 1.0.2
+
+- The first public release, on GitHub, with a [website](https://soulcrashfanremakepc.github.io/cratekeep-cs2/).
+- Settings, under About, says where the source code is.
+- The app has a permanent id, `io.github.soulcrashfanremakepc.Cratekeep`. If you had Cratekeep open at login it still does; if you pinned it to a panel, pin it again.
+
 ## 1.0.1
 
 - Open a crate to see everything in it, search it, and take out what you pick. It says how much room the inventory has and never picks more than fits.

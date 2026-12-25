@@ -3,8 +3,8 @@
 Cratekeep holds Steam sign-in tokens and, if you add one, a CSFloat API key. A flaw that could leak
 them, or act on an account without its owner asking, is the most serious kind of bug it can have.
 
-Report one privately to whoever gave you this copy, not in a public issue. Say which version, what an
-attacker needs (a place on the network, a file on the machine, a crafted item or listing) and what they get.
+Report one privately with [Report a vulnerability](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/security/advisories/new), not in a public issue. Say
+which version, what an attacker needs (a place on the network, a file on the machine, a crafted item or listing) and what they get.
 
 What the app relies on:
 

@@ -1,0 +1,38 @@
+name: Release
+
+# A tag like v1.0.2 builds the packages from the tagged source and attaches them to a release, with their checksums.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: The tag has to be the version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: sudo apt-get update && sudo apt-get install -y libarchive-tools
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm package
+      - name: Checksums and notes
+        working-directory: apps/desktop/dist
+        run: |
+          sha256sum cratekeep-*.AppImage cratekeep-*.pacman cratekeep-*.deb cratekeep-*.tar.gz > SHA256SUMS.txt
+          awk -v want="## ${GITHUB_REF_NAME#v}" '$0==want{on=1;next} /^## /{on=0} on' ../../../CHANGELOG.md > notes.md
+      - name: Release
+        working-directory: apps/desktop/dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" cratekeep-*.AppImage cratekeep-*.pacman cratekeep-*.deb cratekeep-*.tar.gz SHA256SUMS.txt --title "Cratekeep ${GITHUB_REF_NAME#v}" --notes-file notes.md

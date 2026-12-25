@@ -1,47 +1,94 @@
-# Cratekeep
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.png">
+  <img src="docs/assets/banner-dark.png" alt="Cratekeep. Your Counter-Strike storage, sorted. A free, open source app for Linux.">
+</picture>
 
-A free, open source desktop app for Counter-Strike 2 inventories on Linux. It keeps your storage
-units sorted by rule, shows every item's price on six marketplaces side by side, works out trade-ups,
-and tells you what your trading has actually made. It works with several Steam accounts at once, and
-everything it knows stays on your computer.
+[**Website**](https://soulcrashfanremakepc.github.io/cratekeep-cs2/) &nbsp; [**Download**](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest) &nbsp; [Install](#install) &nbsp; [Before you sign in](#before-you-sign-in) &nbsp; [Build it yourself](#build-it-yourself)
 
-![Crates: each storage unit drawn as its thousand places](docs/screenshots/crates.png)
+[![Checks](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/actions/workflows/ci.yml/badge.svg)](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/SoulCrashFanRemakePC/cratekeep-cs2?label=release&color=2C332B)](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest)
+[![Licence: AGPL-3.0](https://img.shields.io/badge/licence-AGPL--3.0-2C332B)](LICENSE)
 
-![Inventory: what you hold, what it is worth and what you can do with it](docs/screenshots/inventory.png)
+Cratekeep is a desktop app for Counter-Strike 2 inventories on Linux. It puts items away in your storage
+units by rule, shows every item's price on six marketplaces side by side, works out trade-ups, and tells
+you what your trading has actually made. It works with several Steam accounts at once, and everything it
+knows stays on your computer.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/crates-light.webp">
+  <img src="docs/screenshots/crates-dark.webp" alt="The Crates page: six storage units drawn as bars, one opened with 40 cases picked to take out.">
+</picture>
 
 ## What it does
 
-- **Crates.** Every storage unit on every account, drawn as its thousand places and coloured by what
-  is inside. Write rules such as "cases into Cases 01, then Cases 02" or "stickers under $2 into
-  Stickers, keeping one of each out". A rule shows what it would move before it moves anything, and can
-  run by itself when new items arrive. Open a crate to search what is in it, pick what you want and take it out.
-- **Market.** About 24,000 items with their price on Steam, Skinport, CSFloat, Market.CSGO, Waxpeer and
-  LIS-SKINS, the cheapest marked, with sales and the week's movement. Watch items and set price alerts.
-- **Trade-ups.** Lay out a contract from what you hold or might buy. It gives the odds, the float of each
-  outcome, the cost, the average return after fees and the chance to gain, under the rules in force since
-  October 2025. It also searches your skins for contracts that gain on average.
-- **Profit.** Purchases matched to sales, first in, first out, from Steam's market history and CSFloat,
-  with anything you bought elsewhere added by hand. By month, by item, and as a CSV file.
-- **Inventory, listings, buy orders, trades, the in-game store.** Everything you hold with its price, by name or as tiles. List, reprice, cancel, buy and transfer
-  in bulk on Steam and CSFloat. This is the engine Cratekeep takes from
-  [CSlytics](https://github.com/Xpar65/cslytics-desktop).
-- **On the desktop.** Tray icon, notifications, start at login, KWallet or GNOME Keyring for sign-ins, five
-  themes, and a search box for everything on Ctrl+K.
+**Crates.** Every storage unit on every account, drawn as its thousand places and coloured by what is
+inside. Write rules such as "cases into Cases 01, then Cases 02" or "stickers under $2 into Stickers,
+keeping one of each out". A rule shows what it would move before it moves anything, and can run by itself
+when new items arrive. Open a crate to search it, pick what you want and take it out.
+
+**Market.** About 24,000 items with their price on Steam, Skinport, CSFloat, Market.CSGO, Waxpeer and
+LIS-SKINS, the cheapest marked, with sales and the week's movement. Watch items and set price alerts.
+
+**Trade-ups.** Lay out a contract from what you hold or might buy. It gives the odds, the float of each
+outcome, the cost, the average return after fees and the chance to gain, under the rules in force since
+October 2025. It also searches your skins for contracts that gain on average.
+
+**Profit.** Purchases matched to sales, first in, first out, from Steam's market history and CSFloat, with
+anything you bought elsewhere added by hand. By month, by item, and as a CSV file.
+
+**Inventory, listings, buy orders and trades.** Everything you hold with its price, float and pattern. List,
+reprice, cancel, buy and transfer between your own accounts in bulk, on Steam and CSFloat. This is the
+engine Cratekeep takes from [CSlytics](https://github.com/Xpar65/cslytics-desktop).
+
+**On the desktop.** Tray icon, notifications, start at login, KWallet or GNOME Keyring for sign-ins, five
+themes, and a search box for everything on Ctrl+K.
+
+<details>
+<summary><b>More pictures</b>: market, trade-ups, profit, inventory</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/market-light.webp">
+  <img src="docs/screenshots/market-dark.webp" alt="The Market page: cases with a price from each of six marketplaces.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/trade-ups-light.webp">
+  <img src="docs/screenshots/trade-ups-dark.webp" alt="The Trade-ups page: ten skins going in, two that could come out, and what the contract returns on average.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/profit-light.webp">
+  <img src="docs/screenshots/profit-dark.webp" alt="The Profit page: what was made on sales, by month and by item.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/inventory-light.webp">
+  <img src="docs/screenshots/inventory-dark.webp" alt="The Inventory page: a list of skins with prices, one of them selected.">
+</picture>
+
+</details>
 
 ## Install
 
 | System | File | How |
 | --- | --- | --- |
-| Arch, CachyOS, EndeavourOS, Manjaro | `cratekeep-x64.pacman` | `sudo pacman -U cratekeep-x64.pacman` |
-| Debian, Ubuntu, Mint | `cratekeep-amd64.deb` | `sudo apt install ./cratekeep-amd64.deb` |
-| Anything else | `cratekeep-x86_64.AppImage` | `chmod +x` it and open it |
+| Arch, CachyOS, EndeavourOS, Manjaro | [`cratekeep-x64.pacman`](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-x64.pacman) | `sudo pacman -U cratekeep-x64.pacman` |
+| Debian, Ubuntu, Mint | [`cratekeep-amd64.deb`](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-amd64.deb) | `sudo apt install ./cratekeep-amd64.deb` |
+| Anything else | [`cratekeep-x86_64.AppImage`](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-x86_64.AppImage) | `chmod +x` it and open it |
+
+For 64-bit Intel and AMD computers. Each release also has a plain `tar.gz` and `SHA256SUMS.txt`. The files are
+built from the tagged source by [this workflow](.github/workflows/release.yml), in the open.
 
 There is no automatic update. To update, install a newer file over the old one; your data stays.
 
 **To look around without signing in**, run `cratekeep --demo`, or press *Try the demo* on the first page.
 The demo has made-up accounts and real prices, in a profile of its own.
 
-## Signing in
+## Before you sign in
+
+> [!IMPORTANT]
+> Cratekeep is new. It has been tested on made-up accounts and not yet on real ones. Start with a few cheap
+> items, and [report what goes wrong](https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/issues).
 
 Sign in by QR code from the Steam mobile app, or with your password and a Steam Guard code. Cratekeep
 never asks for a `shared_secret`, an `identity_secret` or a `.maFile`, and never stores your password.

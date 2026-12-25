@@ -1,7 +1,7 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
-import { APP_ID, PRODUCT_NAME } from '../release/identity.js';
+import { dirname, join } from 'node:path';
+import { APP_ID, OLD_APP_ID, PRODUCT_NAME } from '../release/identity.js';
 import { appImagePath } from './keyring.js';
 
 /**
@@ -31,4 +31,13 @@ export function writeAutostart(enabled: boolean, executable = appImagePath() ?? 
   }
   mkdirSync(join(file, '..'), { recursive: true });
   writeFileSync(file, autostartEntry(executable), { encoding: 'utf8', mode: 0o644 });
+}
+
+/** The entry an older version wrote goes under the new name, so that switching it off in Settings still switches it off. */
+export function moveOldAutostart(file = autostartFile(), executable = appImagePath() ?? process.execPath): boolean {
+  const old = join(dirname(file), `${OLD_APP_ID}.desktop`);
+  if (!existsSync(old)) return false;
+  rmSync(old, { force: true });
+  writeAutostart(true, executable, file);
+  return true;
 }

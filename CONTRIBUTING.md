@@ -30,5 +30,12 @@ with an ordinary command and never reach Steam on their own.
 
 Some comments cite `cslytics-app-docs`, the private notes of the project this grew from. They are not public.
 
-Before publishing builds of your own, change `APP_ID` in `apps/desktop/src/main/release/identity.ts` and
+## Releasing
+
+1. Put the new version in `package.json` and `apps/desktop/package.json`, and what changed at the top of `CHANGELOG.md`.
+2. Commit, then `git tag v1.2.3 && git push origin main v1.2.3`. The release workflow tests, builds and publishes it.
+
+The website is `docs/`, served as it is. Its pictures are taken from `pnpm demo`.
+
+If you publish builds of a version of your own, give it another name, and change `APP_ID` in `apps/desktop/src/main/release/identity.ts` and
 `appId` and `desktopName` in `electron-builder.config.mjs` to a name you control.

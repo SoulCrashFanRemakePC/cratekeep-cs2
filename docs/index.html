@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cratekeep: Counter-Strike storage, prices and trade-ups on Linux</title>
+<meta name="description" content="A free, open source Linux app for Counter-Strike 2 inventories. Sort storage units by rule, compare six marketplaces, plan trade-ups and see what your trading has made.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1A1D1A">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#E8EAE3">
+<link rel="canonical" href="https://soulcrashfanremakepc.github.io/cratekeep-cs2/">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cratekeep">
+<meta property="og:description" content="Your Counter-Strike storage, sorted. A free, open source app for Linux.">
+<meta property="og:url" content="https://soulcrashfanremakepc.github.io/cratekeep-cs2/">
+<meta property="og:image" content="https://soulcrashfanremakepc.github.io/cratekeep-cs2/assets/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* The page wears the app's own two house themes, Depot by night and Manifest by day, so the pictures of
+   the app sit in it without a frame. As in the app, colour is only ever data. */
+@font-face { font-family: Archivo; src: url(assets/archivo.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+:root {
+  --bg: #1A1D1A; --raised: #222622; --field: #151815; --line: rgba(234,230,214,.12); --line-strong: rgba(234,230,214,.26);
+  --text: #DDE0D4; --muted: #A3AB9D; --strong: #F6F3E9; --press: #EAE6D6; --press-over: #FFFDF4; --on-press: #1A1D1A;
+  --slot: rgba(234,230,214,.12); --cases: #338CED; --stickers: #E76624; --skins: #9887EF;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #E8EAE3; --raised: #FAFBF7; --field: #FFFFFF; --line: rgba(35,41,30,.16); --line-strong: rgba(35,41,30,.34);
+    --text: #272C22; --muted: #4C5447; --strong: #14170F; --press: #2C3326; --press-over: #14170F; --on-press: #FAFBF7;
+    --slot: rgba(35,41,30,.15); --cases: #257DE0; --stickers: #F47230; --skins: #6A4CE2;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.55 Archivo, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
+a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+a:hover { color: var(--strong); text-decoration-color: currentColor; }
+:focus-visible { outline: 2px solid var(--press); outline-offset: 3px; border-radius: 4px; }
+h1, h2 { margin: 0; color: var(--strong); font-stretch: 120%; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: clamp(2.3rem, 4.85vw, 4.2rem); font-weight: 680; line-height: 1.04; }
+h1 span { white-space: nowrap; }
+h2 { font-size: clamp(1.45rem, 2.2vw, 1.9rem); font-weight: 640; line-height: 1.14; }
+p { margin: 0; max-width: 62ch; }
+code { font: 14.5px/1.5 ui-monospace, 'JetBrains Mono', 'Cascadia Mono', Menlo, monospace; }
+
+.top { display: flex; align-items: center; gap: 28px; padding: 22px 0; }
+.top .name { display: flex; align-items: center; gap: 11px; margin-right: auto; color: var(--strong); font-size: 19px; font-weight: 680; font-stretch: 112%; text-decoration: none; }
+.top .name img { width: 34px; height: 34px; }
+.top nav { display: flex; gap: 26px; font-size: 16px; }
+.top nav a { text-decoration: none; white-space: nowrap; }
+.top nav a:hover { text-decoration: underline; }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 1px solid transparent; border-radius: 7px; background: var(--press); color: var(--on-press); font: inherit; font-weight: 620; text-decoration: none; cursor: pointer; }
+.button:hover { background: var(--press-over); color: var(--on-press); }
+.button.plain { background: none; border-color: var(--line-strong); color: var(--strong); }
+.button.plain:hover { border-color: var(--strong); }
+.button:disabled { background: var(--slot); color: var(--muted); cursor: default; }
+
+/* ---------- the crate ---------- */
+.hero { padding: 44px 0 0; }
+.hero-head { margin-top: 26px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px 72px; align-items: end; }
+.hero-say p { font-size: 19px; max-width: 50ch; }
+.go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.rule { font-size: 21px; line-height: 2.05; color: var(--text); max-width: none; }
+.rule select { appearance: none; max-width: 100%; padding: 3px 34px 3px 12px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--strong); font: inherit; font-weight: 600; line-height: 1.5; cursor: pointer;
+  background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23889080' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.rule select:hover { border-color: var(--strong); }
+.rule-do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; }
+.rule-do p { font-size: 16px; color: var(--muted); }
+.rule-do .button { min-width: 214px; }
+.bank { margin-top: 38px; }
+.bank-label { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 9px; font-size: 16px; color: var(--muted); }
+.bank-label strong { color: var(--strong); font-weight: 640; }
+.bank + .bank { margin-top: 24px; }
+.slots { --cols: 100; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 3px 2px; }
+.slots i { height: 17px; background: var(--slot); transition: background-color .16s linear, opacity .16s linear; }
+.slots .cases { background: var(--cases); } .slots .stickers { background: var(--stickers); } .slots .skins { background: var(--skins); }
+.slots[data-aim] i.stay { opacity: .3; }
+.slots i.aim { background: none; box-shadow: inset 0 0 0 1.5px var(--to); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 26px; margin-top: 16px; font-size: 16px; color: var(--muted); }
+.legend span::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 9px; background: var(--c); }
+.legend span:last-child { margin-left: auto; }
+.legend span:last-child::before { content: none; }
+
+/* ---------- what it does ---------- */
+.part { margin-top: 104px; }
+.window { display: block; width: 100%; height: auto; margin-top: 34px; border: 1px solid var(--line-strong); border-radius: 10px; }
+.wide-say { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 14px 56px; align-items: baseline; }
+.row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 26px 56px; align-items: start; padding: 60px 0; border-top: 1px solid var(--line); }
+.rows { margin-top: 96px; }
+.row p { margin-top: 14px; }
+.row p + p { margin-top: 12px; color: var(--muted); }
+.row img { display: block; width: 100%; height: auto; }
+
+.facts { margin: 0; }
+.facts div { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 4px 56px; padding: 22px 0; border-top: 1px solid var(--line); }
+.facts dt { color: var(--strong); font-weight: 640; }
+.facts dd { margin: 0; max-width: 66ch; }
+.part > h2 { margin-bottom: 28px; }
+
+.get { list-style: none; margin: 0; padding: 0; }
+.get li { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr) auto; gap: 12px 56px; align-items: center; padding: 22px 0; border-top: 1px solid var(--line); }
+.get strong { display: block; color: var(--strong); font-weight: 640; }
+.get small { font-size: 16px; color: var(--muted); }
+.command { display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 7px; background: var(--field); }
+.command code { flex: 1; min-width: 0; padding: 11px 14px; overflow-x: auto; white-space: nowrap; color: var(--text); }
+.command button { flex: none; align-self: stretch; min-width: 78px; padding: 0 14px; border: 0; border-left: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; }
+.command button:hover { color: var(--strong); }
+.after { margin-top: 22px; color: var(--muted); }
+.after + .after { margin-top: 10px; }
+
+footer { margin-top: 110px; padding: 34px 0 60px; border-top: 1px solid var(--line); color: var(--muted); font-size: 16px; }
+footer p + p { margin-top: 10px; }
+
+@media (max-width: 900px) {
+  .hero-head, .row, .wide-say, .facts div { grid-template-columns: minmax(0, 1fr); }
+  .get li { grid-template-columns: minmax(0, 1fr); }
+  .get .button { justify-self: start; }
+  .hero-head { gap: 36px; }
+  .part { margin-top: 76px; } .rows { margin-top: 70px; } .row { padding: 44px 0; }
+  .slots { --cols: 50; } .slots i { height: 12px; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16.5px; }
+  .wrap { width: calc(100% - 36px); }
+  .hero { padding-top: 22px; }
+  .top { gap: 14px; padding: 16px 0; } .top nav { gap: 16px; }
+  .top .name { gap: 9px; font-size: 18px; } .top .name img { width: 30px; height: 30px; }
+  .rule { font-size: 19px; }
+  .slots { gap: 2px 1.5px; } .slots i { height: 11px; }
+  .legend span:last-child { margin-left: 0; width: 100%; }
+  /* A picture of a wide table is unreadable squeezed into a phone, so it keeps its size and slides. */
+  .row picture, .slide { display: block; overflow-x: auto; margin-inline: -18px; padding-inline: 18px; }
+  .row img, .slide img { width: 760px; max-width: none; border: 0; border-radius: 0; aspect-ratio: auto; }
+  .row .chart { width: 560px; }
+  .slide .window { height: auto; margin-top: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .slots i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="name" href="./"><img src="assets/icon.svg" alt="" width="34" height="34">Cratekeep</a>
+    <nav aria-label="Main"><a href="#download">Download</a><a href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2">Source code</a></nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h1>Your <span>Counter-Strike</span> storage, sorted</h1>
+      <div class="hero-head">
+        <div class="hero-say">
+          <p>Cratekeep is a free, open source Linux app for Counter-Strike 2 inventories. Write a rule, see what it would move, and put hundreds of items away in one go.</p>
+          <div class="go"><a class="button" href="#download">Download for Linux</a><a class="button plain" href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2">See the source code</a></div>
+        </div>
+        <form id="rule" hidden>
+          <p class="rule">Put <select id="what" aria-label="What to put away"><option value="cases">every case</option><option value="stickers">every sticker</option><option value="cheap">everything under $2</option><option value="all">everything</option></select> away and keep <select id="keep" aria-label="How many of each to keep out"><option value="0">none</option><option value="1">one of each</option><option value="10">ten of each</option></select> out.</p>
+          <div class="rule-do"><button class="button" id="do" type="submit">Put away</button><p id="say" role="status"></p></div>
+        </form>
+      </div>
+      <div id="crate" hidden>
+        <div class="bank">
+          <div class="bank-label"><strong>Loose in the inventory</strong><span id="loose-count"></span></div>
+          <div class="slots" id="loose" aria-hidden="true"></div>
+        </div>
+        <div class="bank">
+          <div class="bank-label"><strong>One storage unit</strong><span id="crate-count"></span></div>
+          <div class="slots" id="unit" aria-hidden="true"></div>
+        </div>
+        <div class="legend"><span style="--c: var(--cases)">Cases</span><span style="--c: var(--stickers)">Stickers</span><span style="--c: var(--skins)">Skins</span><span>A made-up inventory. The app does this with yours.</span></div>
+      </div>
+    </section>
+
+    <section class="part">
+      <div class="wide-say">
+        <h2>Every crate, on every account</h2>
+        <p>Each storage unit is drawn as its thousand places and coloured by what is inside. Open one to search it, pick what you want and take it out. Rules can also run by themselves when new items arrive.</p>
+      </div>
+      <picture class="slide"><source media="(max-width: 560px) and (prefers-color-scheme: light)" srcset="assets/crates-light.webp"><source media="(max-width: 560px)" srcset="assets/crates-dark.webp"><source media="(prefers-color-scheme: light)" srcset="screenshots/crates-light.webp"><img class="window" src="screenshots/crates-dark.webp" width="2720" height="1760" alt="The Crates page: six storage units as bars, one opened with 40 of 286 cases picked to take out, worth $39.60."></picture>
+    </section>
+
+    <div class="rows">
+      <section class="row">
+        <div><h2>Six prices for every item</h2>
+          <p>About 24,000 items with what they cost on Steam, Skinport, CSFloat, Market.CSGO, Waxpeer and <span style="white-space: nowrap">LIS-SKINS</span>. The cheapest is in bold.</p>
+          <p>Watch an item, or set the price at which you want to be told.</p></div>
+        <picture><source media="(prefers-color-scheme: light)" srcset="assets/market-light.webp"><img src="assets/market-dark.webp" width="2248" height="1104" loading="lazy" alt="The Market page: a table of cases with a price from each of six marketplaces, the saving against Steam, the week's change and the number sold."></picture>
+      </section>
+      <section class="row">
+        <div><h2>Most trade-ups lose money. Find out first.</h2>
+          <p>Lay out a contract from skins you hold or might buy. Cratekeep works out the odds, the float of every outcome and what comes back on average after fees. The one shown here would lose $6.28.</p>
+          <p>It can also search the skins you hold for contracts that gain.</p></div>
+        <picture><source media="(prefers-color-scheme: light)" srcset="assets/trade-ups-light.webp"><img src="assets/trade-ups-dark.webp" width="2248" height="1076" loading="lazy" alt="The Trade-ups page: ten skins going in for $36.86, two that could come out at 50% each, and an average loss of $6.28."></picture>
+      </section>
+      <section class="row">
+        <div><h2>What you have really made</h2>
+          <p>Purchases are matched to sales from Steam's market history and CSFloat. Add what you bought elsewhere by hand.</p>
+          <p>See it by month or by item, or save it as a CSV file.</p></div>
+        <picture><source media="(prefers-color-scheme: light)" srcset="assets/profit-light.webp"><img src="assets/profit-dark.webp" width="2248" height="880" class="chart" loading="lazy" alt="The Profit page: $491.72 made on what was sold, and a bar for each month."></picture>
+      </section>
+      <section class="row">
+        <div><h2>Many items, one click</h2>
+          <p>Everything you hold with its price, float and pattern. List, reprice and cancel on Steam and CSFloat, place buy orders, and send items between your own accounts, in bulk.</p>
+          <p>You approve listings and trades on your phone, as always.</p></div>
+        <picture><source media="(prefers-color-scheme: light)" srcset="assets/inventory-light.webp"><img src="assets/inventory-dark.webp" width="2248" height="1468" loading="lazy" alt="The Inventory page: a list of skins with prices, and one selected with its picture, bid and ask, float and buttons to list it, store it or send it to another account."></picture>
+      </section>
+    </div>
+
+    <section class="part" style="margin-top: 60px">
+      <h2>Before you sign in</h2>
+      <dl class="facts">
+        <div><dt>It is new</dt><dd>Cratekeep has been tested on made-up accounts and not yet on real ones. Start with a few cheap items, and <a href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/issues">report what goes wrong</a>. You can look around in the demo without signing in at all.</dd></div>
+        <div><dt>What it keeps</dt><dd>Your sign-ins, encrypted by KWallet or GNOME Keyring, on your own computer. There is no Cratekeep server and no tracking.</dd></div>
+        <div><dt>What it never asks for</dt><dd>A <code>shared_secret</code>, an <code>identity_secret</code> or a <code>.maFile</code>. Sign in with a QR code, or with your password, which is not saved.</dd></div>
+        <div><dt>Where Valve stands</dt><dd>Storage units are read over the same connection the game uses. Valve does not publish or support it and endorses no app like this one, so whether to use one on your account is your decision.</dd></div>
+      </dl>
+    </section>
+
+    <section class="part" id="download">
+      <h2>Download</h2>
+      <ul class="get">
+        <li><div><strong>Arch, CachyOS, EndeavourOS, Manjaro</strong><small>pacman package</small></div>
+          <div class="command"><code>sudo pacman -U cratekeep-x64.pacman</code><button type="button">Copy</button></div>
+          <a class="button plain" href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-x64.pacman">Download<span class="sr"> the pacman package</span></a></li>
+        <li><div><strong>Debian, Ubuntu, Mint</strong><small>deb package</small></div>
+          <div class="command"><code>sudo apt install ./cratekeep-amd64.deb</code><button type="button">Copy</button></div>
+          <a class="button plain" href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-amd64.deb">Download<span class="sr"> the deb package</span></a></li>
+        <li><div><strong>Any other distribution</strong><small>AppImage. Make it runnable, then open it</small></div>
+          <div class="command"><code>chmod +x cratekeep-x86_64.AppImage</code><button type="button">Copy</button></div>
+          <a class="button plain" href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases/latest/download/cratekeep-x86_64.AppImage">Download<span class="sr"> the AppImage</span></a></li>
+      </ul>
+      <p class="after">For 64-bit Intel and AMD computers. Download the file, then run the command in the folder it went to.</p>
+      <p class="after">To update, install the newer file over the old one. Your data stays. <a href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/releases">Every version, with checksums</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Free software under the <a href="https://github.com/SoulCrashFanRemakePC/cratekeep-cs2/blob/main/LICENSE">GNU Affero General Public License, version 3</a>. Built from <a href="https://github.com/Xpar65/cslytics-desktop">CSlytics</a> by Liam Cunneen.</p>
+    <p>Not affiliated with Valve, Steam or any marketplace. The item pictures belong to Valve. This page sets no cookies and loads nothing from anywhere else.</p>
+  </footer>
+</div>
+<style>.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }</style>
+<script>
+(() => {
+  const el = (id) => document.getElementById(id);
+  // The same made-up inventory every time: how many kinds of thing, how many of each, and what one costs.
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const loose = [];
+  const stock = (kind, types, most, dearest) => {
+    for (let type = 0; type < types; type += 1) {
+      const price = Math.round((0.05 + random() ** 3 * dearest) * 100) / 100;
+      for (let n = 1 + Math.floor(random() * most); n > 0; n -= 1) loose.push({ kind, type: kind + type, price });
+    }
+  };
+  stock('cases', 9, 32, 3); stock('stickers', 14, 13, 4); stock('skins', 46, 2, 40);
+  const inside = [...Array(318).fill('cases'), ...Array(74).fill('stickers'), ...Array(20).fill('skins')];
+  const SIZE = 1000;
+  const cells = (parent, count) => { for (let i = 0; i < count; i += 1) parent.append(document.createElement('i')); return [...parent.children]; };
+  const looseCells = cells(el('loose'), loose.length); const unitCells = cells(el('unit'), SIZE);
+  let out = loose.map((_, i) => i); let filled = [...inside]; let moving = 0; let stored = false;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const count = (n) => n.toLocaleString('en-US');
+
+  const chosen = () => {
+    const what = el('what').value; const keep = Number(el('keep').value); const kept = new Map();
+    return out.filter((i) => {
+      const item = loose[i];
+      if (what === 'cheap' ? item.price >= 2 : what !== 'all' && item.kind !== what) return false;
+      const held = kept.get(item.type) ?? 0; kept.set(item.type, held + 1);
+      return held >= keep;
+    });
+  };
+  const paint = () => {
+    const pick = stored ? [] : chosen(); const picked = new Set(pick); const there = new Set(out);
+    el('loose').toggleAttribute('data-aim', pick.length > 0);
+    looseCells.forEach((cell, i) => { cell.className = there.has(i) ? `${loose[i].kind}${picked.has(i) ? '' : ' stay'}` : ''; });
+    unitCells.forEach((cell, i) => {
+      const next = pick[i - filled.length];
+      cell.className = i < filled.length ? filled[i] : next === undefined ? '' : 'aim';
+      cell.style.cssText = i >= filled.length && next !== undefined ? `--to: var(--${loose[next].kind})` : '';
+    });
+    el('loose-count').textContent = `${count(out.length)} items`;
+    el('crate-count').textContent = `${count(filled.length)} of 1,000`;
+    const items = (n) => `${count(n)} item${n === 1 ? '' : 's'}`;
+    const worth = pick.reduce((sum, i) => sum + loose[i].price, 0);
+    el('do').disabled = !stored && pick.length === 0;
+    el('do').textContent = stored ? 'Take them out again' : pick.length === 0 ? 'Nothing to put away' : `Put away ${items(pick.length)}`;
+    el('say').textContent = stored ? `${items(filled.length - inside.length)} put away.` : pick.length === 0 ? '' : `Worth $${worth.toFixed(2)}`;
+  };
+  const settle = () => { clearInterval(moving); moving = 0; paint(); };
+  const move = () => {
+    const pick = chosen(); const from = filled.length;
+    const finish = () => { const gone = new Set(pick); out = out.filter((i) => !gone.has(i)); filled = [...filled, ...pick.map((i) => loose[i].kind)]; stored = true; settle(); };
+    if (calm) return finish();
+    el('do').disabled = true; el('do').textContent = 'Putting away'; el('say').textContent = '';
+    let done = 0; const step = Math.max(1, Math.ceil(pick.length / 70));
+    moving = setInterval(() => {
+      for (let n = 0; n < step && done < pick.length; n += 1, done += 1) {
+        looseCells[pick[done]].className = ''; unitCells[from + done].className = loose[pick[done]].kind;
+      }
+      el('loose-count').textContent = `${count(out.length - done)} items`; el('crate-count').textContent = `${count(from + done)} of 1,000`;
+      if (done >= pick.length) finish();
+    }, 20);
+  };
+  const reset = () => { out = loose.map((_, i) => i); filled = [...inside]; stored = false; settle(); };
+  el('rule').addEventListener('submit', (event) => { event.preventDefault(); if (moving) return; if (stored) reset(); else move(); });
+  for (const id of ['what', 'keep']) el(id).addEventListener('change', reset);
+  el('keep').value = '1'; el('rule').hidden = false; el('crate').hidden = false; paint();
+
+  for (const button of document.querySelectorAll('.command button')) {
+    const text = button.previousElementSibling.textContent;
+    button.setAttribute('aria-label', `Copy: ${text}`);
+    button.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; }
+      catch { getSelection().selectAllChildren(button.previousElementSibling); button.textContent = 'Selected'; }
+      setTimeout(() => { button.textContent = 'Copy'; }, 1600);
+    });
+  }
+})();
+</script>
+</body>
+</html>
