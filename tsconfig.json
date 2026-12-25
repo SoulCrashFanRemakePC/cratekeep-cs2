@@ -1,0 +1,66 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "allowJs": false,
+    "jsx": "react-jsx",
+    "baseUrl": ".",
+    "paths": {
+      "@cslytics/ports": [
+        "packages/ports/src/index.ts"
+      ],
+      "@cslytics/engine": [
+        "packages/engine/src/index.ts"
+      ],
+      "@cslytics/adapters-steam": [
+        "packages/adapters-steam/src/index.ts"
+      ],
+      "@cslytics/adapters-csfloat": [
+        "packages/adapters-csfloat/src/index.ts"
+      ],
+      "@cslytics/catalogue": [
+        "packages/catalogue/src/index.ts"
+      ],
+      "@cslytics/market-data": [
+        "packages/market-data/src/index.ts"
+      ],
+      "@cslytics/cslytics-account": [
+        "packages/cslytics-account/src/index.ts"
+      ],
+      "@cslytics/runtime": [
+        "packages/runtime/src/index.ts"
+      ],
+      "@cslytics/runtime/api": [
+        "packages/runtime/src/api.ts"
+      ],
+      "@cslytics/runtime/lock": [
+        "packages/runtime/src/lock.ts"
+      ]
+    }
+  },
+  "include": [
+    "apps/**/*.ts",
+    "apps/**/*.tsx",
+    "packages/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "out"
+  ]
+}
